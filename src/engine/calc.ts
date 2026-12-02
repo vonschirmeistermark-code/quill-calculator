@@ -27,9 +27,15 @@ export function bootCalc(): Promise<void> {
   return booted;
 }
 
+/** Escape typed text so KaTeX shows it literally. */
+const texText = (t: string) =>
+  t.replace(/[\\{}$&#%_^~]/g, (c) =>
+    c === "\\" ? "\\backslash{}" : c === "^" ? "\\textasciicircum{}" : c === "~" ? "\\textasciitilde{}" : "\\" + c,
+  );
+
 const unquote = (s: string) => s.trim().replace(/^"/, "").replace(/"$/, "");
 /** Show the app's internal names the way the user typed them. */
-const fixNames = (tex: string) => tex.replace(/\\mathrm\{qans\}|\bqans\b/g, "\\mathrm{ans}").replace(/\btlog\b/g, "log").replace(/\btmod\b/g, "mod").replace(/\bq(nDeriv|arcLen)\b/g, "$1");
+const fixNames = (tex: string) => tex.replace(/\\mathrm\{qans\}|\bqans\b/g, "\\mathrm{ans}").replace(/\btlog\b/g, "log").replace(/\btmod\b/g, "mod").replace(/\bq(nDeriv|arcLen|simult)\b/g, "$1");
 
 async function latexOf(expr: string): Promise<string> {
   return fixNames(unquote(await giacRaw(`latex(${expr})`)));
@@ -58,7 +64,9 @@ export async function calculate(entry: string, settings: CalcSettings, forceAppr
   let inputLatex = entry;
   try {
     const q = await giacRaw(`latex(quote(${code}))`);
-    if (!q.startsWith("GIAC_ERROR")) inputLatex = fixNames(unquote(q));
+    // Giac's LaTeX drops the brackets of lists inside calls, so show those as typed
+    if (!q.startsWith("GIAC_ERROR") && !/\[/.test(code)) inputLatex = fixNames(unquote(q));
+    else inputLatex = `\\texttt{${texText(entry)}}`;
   } catch {
     /* keep plain text */
   }
@@ -71,8 +79,7 @@ export async function calculate(entry: string, settings: CalcSettings, forceAppr
 
   // A definition (Define f(x)=…, f(x):=…) answers "Done", as on the handheld.
   if (/^\(.*\)->/.test(out) || /^purge\(/.test(code)) {
-    const plain = entry.replace(/\\/g, "\\backslash ").replace(/[{}$&#%_^~]/g, (c) => "\\" + c);
-    return { ok: true, inputLatex: `\\text{${plain}}`, outputLatex: "\\text{Done}", text: "Done" };
+    return { ok: true, inputLatex: `\\text{${texText(entry)}}`, outputLatex: "\\text{Done}", text: "Done" };
   }
 
   await giacRaw("qres:=ans()");

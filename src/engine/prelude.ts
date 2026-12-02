@@ -14,6 +14,8 @@ export const PRELUDE: string[] = [
   // calculus
   "qnDeriv(f,v):=evalf(subst(diff(f,left(v)),v))",
   "qarcLen(f,v,a,b):=romberg(sqrt(1+diff(f,v)^2),v,a,b)",
+  // matrices: simult(A,b) solves A·x=b
+  "qsimult(a,b):=a^(-1)*b",
   // probability & distributions
   "randInt(a,b):=a+rand(b-a+1)",
   "normPdf(x,m=0,s=1):=normald(m,s,x)",
@@ -33,5 +35,5 @@ export const PRELUDE: string[] = [
 
 /** Names the app defines itself; hidden from the var list. */
 export const INTERNAL_NAMES = new Set(
-  PRELUDE.map((d) => d.split(/[(:]/)[0]).concat(["qres", "nDeriv", "arcLen", "qans", "angle_radian", "complex_mode"]),
+  PRELUDE.map((d) => d.split(/[(:]/)[0]).concat(["qres", "nDeriv", "arcLen", "simult", "qans", "angle_radian", "complex_mode"]),
 );

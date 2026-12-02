@@ -187,6 +187,20 @@ function catalogMenu(): MenuItem[] {
   return CATALOG.map((f) => ({ label: f, run: () => insertText(f) }));
 }
 
+const later: MenuItem[] = [{ label: "Coming in a later phase", disabled: true }];
+
+function distributions(): MenuItem[] {
+  return [
+    wizard("Normal Pdf…", "Normal Pdf", "normPdf", [["X Value:", ""], ["μ:", "0"], ["σ:", "1"]]),
+    wizard("Normal Cdf…", "Normal Cdf", "normCdf", [["Lower Bound:", "-1ᴇ99"], ["Upper Bound:", ""], ["μ:", "0"], ["σ:", "1"]]),
+    wizard("Inverse Normal…", "Inverse Normal", "invNorm", [["Area:", ""], ["μ:", "0"], ["σ:", "1"]]),
+    wizard("Binomial Pdf…", "Binomial Pdf", "binomPdf", [["Num Trials, n:", ""], ["Prob Success, p:", ""], ["X Value:", ""]]),
+    wizard("Binomial Cdf…", "Binomial Cdf", "binomCdf", [["Num Trials, n:", ""], ["Prob Success, p:", ""], ["Lower Bound:", "0"], ["Upper Bound:", ""]]),
+    wizard("Poisson Pdf…", "Poisson Pdf", "poissPdf", [["λ:", ""], ["X Value:", ""]]),
+    wizard("Poisson Cdf…", "Poisson Cdf", "poissCdf", [["λ:", ""], ["Lower Bound:", "0"], ["Upper Bound:", ""]]),
+  ];
+}
+
 // ---- the Calculator's menu key (from the handheld's Scratchpad menus) ----
 
 export function calculatorMenu(): MenuItem[] {
@@ -269,9 +283,8 @@ export function calculatorMenu(): MenuItem[] {
         fn("Numerical Integral", "nInt(□,x,,)"),
         fn("Sum", "sum(□,k,1,)"),
         fn("Product", "product(□,k,1,)"),
-        fn("Function Maximum", "fMax(□,x)"),
-        fn("Function Minimum", "fMin(□,x)"),
-        fn("Arc Length", "arcLen(□,x,,)"),
+        fn("Numerical Function Minimum", "fMin(□,x)"),
+        fn("Numerical Function Maximum", "fMax(□,x)"),
         ...(cas ? [fn("Derivative", "diff(□,x)"), fn("Integral", "integrate(□,x)"), fn("Limit", "limit(□,x,)")] : []),
       ],
     },
@@ -283,27 +296,17 @@ export function calculatorMenu(): MenuItem[] {
         fn("Permutations", "nPr(□,)"),
         fn("Combinations", "nCr(□,)"),
         { label: "Random", sub: [fn("Number", "rand(□)"), fn("Integer", "randInt(□,)"), fn("Normal", "randNorm(□,)")] },
-        {
-          label: "Distributions",
-          sub: [
-            wizard("Normal Pdf…", "Normal Pdf", "normPdf", [["X Value:", ""], ["μ:", "0"], ["σ:", "1"]]),
-            wizard("Normal Cdf…", "Normal Cdf", "normCdf", [["Lower Bound:", "-1ᴇ99"], ["Upper Bound:", ""], ["μ:", "0"], ["σ:", "1"]]),
-            wizard("Inverse Normal…", "Inverse Normal", "invNorm", [["Area:", ""], ["μ:", "0"], ["σ:", "1"]]),
-            wizard("Binomial Pdf…", "Binomial Pdf", "binomPdf", [["Num Trials, n:", ""], ["Prob Success, p:", ""], ["X Value:", ""]]),
-            wizard("Binomial Cdf…", "Binomial Cdf", "binomCdf", [["Num Trials, n:", ""], ["Prob Success, p:", ""], ["Lower Bound:", "0"], ["Upper Bound:", ""]]),
-            wizard("Poisson Pdf…", "Poisson Pdf", "poissPdf", [["λ:", ""], ["X Value:", ""]]),
-            wizard("Poisson Cdf…", "Poisson Cdf", "poissCdf", [["λ:", ""], ["Lower Bound:", "0"], ["Upper Bound:", ""]]),
-          ],
-        },
+        { label: "Distributions", sub: distributions() },
       ],
     },
     {
       label: "Statistics",
       icon: "statistics",
       sub: [
-        { label: "Stat Calculations", disabled: true, sub: [] },
+        { label: "Stat Calculations", sub: later },
+        { label: "Stat Results", disabled: true },
         {
-          label: "List Math",
+          label: "List Maths",
           sub: [
             fn("Minimum", "min(□)"),
             fn("Maximum", "max(□)"),
@@ -314,20 +317,55 @@ export function calculatorMenu(): MenuItem[] {
             fn("Sample Standard Deviation", "stDevSamp(□)"),
             fn("Population Standard Deviation", "stDevPop(□)"),
             fn("Sample Variance", "varSamp(□)"),
+            fn("Population Variance", "varPop(□)"),
           ],
         },
+        {
+          label: "List Operations",
+          sub: [
+            fn("Sort Ascending", "sort(□)"),
+            fn("Sort Descending", "revlist(sort(□))"),
+            fn("Cumulative Sum List", "cumSum(□)"),
+            fn("Sequence", "seq(□,k,1,)"),
+            fn("Dimension", "dim(□)"),
+          ],
+        },
+        { label: "Distributions", sub: distributions() },
+        { label: "Confidence Intervals", sub: later },
+        { label: "Stat Tests", sub: later },
       ],
     },
     {
       label: "Matrix & Vector",
       icon: "matrix",
       sub: [
-        fn("Create Identity Matrix", "identity(□)"),
+        {
+          label: "Create",
+          sub: [fn("Matrix 2×2", "[[□,],[,]]"), fn("Identity", "identity(□)"), fn("Random Matrix", "randMat(□,)"), fn("Diagonal", "diag(□)")],
+        },
         fn("Transpose", "transpose(□)"),
         fn("Determinant", "det(□)"),
+        fn("Row-Echelon Form", "ref(□)"),
+        fn("Reduced Row-Echelon Form", "rref(□)"),
+        fn("Simultaneous", "simult(□,)"),
+        { label: "Norms", sub: [fn("Norm", "norm(□)"), fn("Row Norm", "rowNorm(□)"), fn("Column Norm", "colNorm(□)")] },
+        { label: "Dimensions", sub: [fn("Dimensions", "dim(□)"), fn("Row Dimension", "rowDim(□)"), fn("Column Dimension", "colDim(□)")] },
+        { label: "Row Operations", sub: later },
+        { label: "Element Operations", sub: later },
         fn("Inverse", "(□)^-1"),
       ],
     },
-    { label: "Finance", icon: "finance", sub: [{ label: "Finance Solver… (later phase)", disabled: true }] },
+    {
+      label: "Finance",
+      icon: "finance",
+      sub: [
+        { label: "Finance Solver…", disabled: true },
+        { label: "TVM Functions", sub: later },
+        { label: "Amortisation", sub: later },
+        { label: "Cash Flows", sub: later },
+        { label: "Interest Conversion", sub: later },
+        { label: "Days between Dates", sub: later },
+      ],
+    },
   ];
 }

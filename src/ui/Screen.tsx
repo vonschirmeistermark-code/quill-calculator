@@ -157,7 +157,11 @@ function Menus() {
           className="menu"
           style={{ left: 4 + depth * 46, top: 4 + depth * 14, zIndex: 10 + depth }}
         >
-          {level.items.map((it, i) => (
+          {(() => {
+            const VISIBLE = 13;
+            const start = Math.max(0, Math.min(level.sel - VISIBLE + 2, level.items.length - VISIBLE));
+            return level.items.slice(start, start + VISIBLE).map((it, j) => [it, start + j] as const);
+          })().map(([it, i]) => (
             <div
               key={i}
               className={"menu-row" + (i === level.sel ? " sel" : "") + (it.disabled ? " disabled" : "")}
@@ -168,6 +172,7 @@ function Menus() {
               <span className="menu-sub">{it.sub ? "▸" : ""}</span>
             </div>
           ))}
+          {level.items.length > 13 && level.sel < level.items.length - 2 && <div className="menu-more">▼</div>}
         </div>
       ))}
     </>

@@ -158,3 +158,4 @@ button { font: inherit; }
 .keywrap.small .key.dark { font-size: 12px; }
 .dlg-field.sel { box-shadow: 0 0 0 2px var(--menu-sel); }
 .settings .dlg-field { min-width: 120px; min-height: 20px; }
+.menu-more { text-align: center; font-size: 9px; color: var(--menu-sel); height: 10px; line-height: 10px; }

@@ -19,6 +19,7 @@ const SYMBOLS: [RegExp, string][] = [
   [/\bmod\(/g, "tmod("],
   [/\bnDeriv\(/g, "qnDeriv("],
   [/\barcLen\(/g, "qarcLen("],
+  [/\bsimult\(/g, "qsimult("],
 ];
 
 export function toGiac(input: string): string {
