@@ -22,8 +22,8 @@ export function installKeyboard() {
     if (mod) {
       const k = e.key.toLowerCase();
       id =
-        { m: "menu", d: "doc", h: "home", s: "save", i: "+page", enter: "approx", backspace: "clear", p: "pad" }[k] ??
-        { ArrowLeft: "pageprev", ArrowRight: "pagenext" }[e.key] ??
+        { m: "menu", d: "doc", h: "home", s: "save", i: "+page", enter: "approx", backspace: "clear", p: "pad", o: "open", n: "new", z: e.shiftKey ? "redo" : "undo", y: "redo" }[k] ??
+        { ArrowLeft: "pageprev", ArrowRight: "pagenext", ArrowUp: "sorter" }[e.key] ??
         null;
       if (!id) return;
     } else if (e.altKey && (e.key === "ArrowLeft" || e.key === "ArrowRight")) {

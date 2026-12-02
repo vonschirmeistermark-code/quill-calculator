@@ -1,8 +1,7 @@
 import { useSyncExternalStore } from "react";
 import { DEFAULT_SETTINGS } from "../engine/calc";
-import type { AppState, Doc, Page } from "./model";
+import type { AppState, Page } from "./model";
 
-const LS_DOCS = "quill.docs";
 const LS_SCRATCH = "quill.scratch";
 const LS_SETTINGS = "quill.settings";
 
@@ -24,7 +23,9 @@ let state: AppState = {
   scratch: load(LS_SCRATCH, { pages: [] as Page[], current: 0 }),
   doc: null,
   cur: { p: 0, i: 0 },
-  browseSel: 0,
+  browse: { rows: [], sel: 0, expanded: [], sort: "name", clipboard: null, loading: false },
+  sorterSel: 0,
+  sorterGrab: null,
   menu: null,
   dialog: null,
   mods: { ctrl: false, shift: false, caps: false },
@@ -86,20 +87,4 @@ export function updatePage(fn: (p: Page) => Page) {
 /** Update the current page's app state. Apps call this from onKey. */
 export function updatePageState<S>(fn: (state: S) => S) {
   updatePage((p) => ({ ...p, state: fn(p.state as S) }));
-}
-
-// ---- saved documents --------------------------------------------------
-
-export function savedDocs(): Doc[] {
-  return load<Doc[]>(LS_DOCS, []).sort((a, b) => (b.savedAt ?? 0) - (a.savedAt ?? 0));
-}
-
-export function writeDoc(doc: Doc) {
-  const docs = load<Doc[]>(LS_DOCS, []).filter((d) => d.id !== doc.id);
-  docs.push({ ...doc, dirty: false, savedAt: Date.now() });
-  localStorage.setItem(LS_DOCS, JSON.stringify(docs));
-}
-
-export function deleteDoc(id: string) {
-  localStorage.setItem(LS_DOCS, JSON.stringify(load<Doc[]>(LS_DOCS, []).filter((d) => d.id !== id)));
 }

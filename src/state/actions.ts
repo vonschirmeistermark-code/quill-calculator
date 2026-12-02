@@ -1,6 +1,39 @@
-import { APPS, type AppId, type Dialog, type Doc, type MenuItem, uid } from "./model";
-import { APP_MODULES, newPage } from "../apps/registry";
-import { currentPage, deleteDoc, getState, savedDocs, setState, writeDoc } from "./store";
+import { APPS, type AppId, type AppState, type Dialog, type MenuItem } from "./model";
+import { APP_MODULES } from "../apps/registry";
+import { currentPage, getState, setState } from "./store";
+import {
+  addPageItems,
+  canRedoDoc,
+  canUndoDoc,
+  closeDoc,
+  copyPage,
+  cutPage,
+  deletePage,
+  hasPageClipboard,
+  insertPage,
+  insertProblem,
+  newDoc,
+  newDocWithApp,
+  openSorter,
+  pastePage,
+  redoDoc,
+  saveDoc,
+  saveDocAs,
+  scratchToDocument,
+  showRecent,
+  sorterKey,
+  switchPage,
+  undoDoc,
+} from "./documents";
+import { browse, browseKey } from "./browse";
+import { getScratchVars } from "./vars";
+
+/** Apps with their own undo (e.g. text entry) can claim ctrl+esc; others get document undo. */
+function appHandlesUndo(s: AppState): boolean {
+  if (s.view !== "doc") return false;
+  const page = currentPage(s);
+  return !!page && !!(APP_MODULES[page.app] as { handlesUndo?: boolean }).handlesUndo;
+}
 
 // ---- menus ---------------------------------------------------------------
 
@@ -148,114 +181,22 @@ function dialogKeyPress(key: string) {
   }
 }
 
-// ---- documents -----------------------------------------------------------
+// ---- documents (see documents.ts and browse.ts) ----------------------------
 
-function withSaveCheck(then: () => void) {
-  const s = getState();
-  if (!s.doc || !s.doc.dirty) return then();
-  showDialog({
-    kind: "confirm",
-    title: "Save Document",
-    message: "Do you want to save changes to this document?",
-    sel: 0,
-    onYes: () => saveDoc(then),
-    onNo: then,
-  });
-}
-
-export function newDoc() {
-  withSaveCheck(() => {
-    const doc: Doc = { id: uid(), name: null, problems: [[]], dirty: true };
-    setState((s) => ({ ...s, doc, cur: { p: 0, i: 0 }, view: "doc" }));
-    openMenu(addPageItems(true));
-  });
-}
-
-export function addPageItems(firstPage = false): MenuItem[] {
-  return APPS.map((a) => ({
-    label: `Add ${a.name}`,
-    icon: a.id,
-    run: () => insertPage(a.id, firstPage),
-  }));
-}
-
-export function insertPage(app: AppId, replaceEmpty = false) {
-  setState((s) => {
-    if (!s.doc) return s;
-    const problems = s.doc.problems.map((p) => p.slice());
-    const prob = problems[s.cur.p];
-    const i = replaceEmpty && prob.length === 0 ? 0 : prob.length ? s.cur.i + 1 : 0;
-    prob.splice(i, 0, newPage(app));
-    return { ...s, view: "doc", doc: { ...s.doc, problems, dirty: true }, cur: { p: s.cur.p, i } };
-  });
-}
-
-export function insertProblem() {
-  setState((s) => {
-    if (!s.doc) return s;
-    const problems = [...s.doc.problems, []];
-    return { ...s, doc: { ...s.doc, problems, dirty: true }, cur: { p: problems.length - 1, i: 0 } };
-  });
-  openMenu(addPageItems(true));
-}
-
-export function switchPage(d: number) {
-  setState((s) => {
-    if (s.view === "scratch") {
-      const n = s.scratch.pages.length;
-      return { ...s, scratch: { ...s.scratch, current: (s.scratch.current + d + n) % n } };
-    }
-    if (s.view !== "doc" || !s.doc) return s;
-    // flatten pages across problems
-    const flat = s.doc.problems.flatMap((pr, p) => pr.map((_, i) => ({ p, i })));
-    const at = flat.findIndex((x) => x.p === s.cur.p && x.i === s.cur.i);
-    const next = flat[at + d];
-    return next ? { ...s, cur: next } : s;
-  });
-}
-
-export function saveDoc(then?: () => void) {
-  const s = getState();
-  if (!s.doc) return;
-  if (!s.doc.name) return saveDocAs(then);
-  writeDoc(s.doc);
-  setState((st) => ({ ...st, doc: st.doc && { ...st.doc, dirty: false } }));
-  then?.();
-}
-
-export function saveDocAs(then?: () => void) {
-  const s = getState();
-  if (!s.doc) return;
-  showDialog({
-    kind: "prompt",
-    title: "Save As",
-    label: "File Name:",
-    value: s.doc.name ?? "",
-    onOk: (name) => {
-      const doc = { ...getState().doc!, name, id: s.doc!.name && s.doc!.name !== name ? uid() : s.doc!.id };
-      writeDoc(doc);
-      setState((st) => ({ ...st, doc: { ...doc, dirty: false } }));
-      then?.();
-    },
-  });
-}
-
-export function closeDoc() {
-  withSaveCheck(() => setState((s) => ({ ...s, doc: null, view: "home", homeSel: "1" })));
-}
-
-export function openDocById(id: string) {
-  const doc = savedDocs().find((d) => d.id === id);
-  if (!doc) return;
-  withSaveCheck(() => setState((s) => ({ ...s, doc: { ...doc, dirty: false }, cur: { p: 0, i: 0 }, view: "doc" })));
-}
-
-export function browse() {
-  setState((s) => ({ ...s, view: "browse", browseSel: 0, menu: null }));
-}
+export {
+  addPageItems,
+  closeDoc,
+  insertPage,
+  insertProblem,
+  newDoc,
+  saveDoc,
+  saveDocAs,
+  switchPage,
+} from "./documents";
+export { browse } from "./browse";
 
 export function goHome() {
-  setState((s) => ({ ...s, view: "home", menu: null, homeSel: s.view === "doc" ? "4" : s.homeSel }));
+  setState((s) => ({ ...s, view: "home", menu: null, homeSel: s.view === "doc" || s.view === "sorter" ? "4" : s.homeSel }));
 }
 
 export function openScratch(page: number) {
@@ -270,7 +211,8 @@ export function toggleKeypad() {
 
 function docMenu(): MenuItem[] {
   const s = getState();
-  const inDoc = s.view === "doc" && !!s.doc;
+  const inDoc = (s.view === "doc" || s.view === "sorter") && !!s.doc;
+  const hasPage = inDoc && !!s.doc!.problems[s.cur.p]?.[s.cur.i];
   return [
     {
       label: "File",
@@ -278,40 +220,50 @@ function docMenu(): MenuItem[] {
       sub: [
         { label: "New Document", run: newDoc },
         { label: "Open Document…", run: browse },
-        { label: "Save Document", run: () => saveDoc(), disabled: !inDoc },
-        { label: "Save As…", run: () => saveDocAs(), disabled: !inDoc },
-        { label: "Close", run: closeDoc, disabled: !inDoc },
+        { label: "Close", run: closeDoc, disabled: !s.doc },
+        { label: "Save Document", run: () => saveDoc(), disabled: !s.doc },
+        { label: "Save As…", run: () => saveDocAs(), disabled: !s.doc },
       ],
     },
     {
       label: "Edit",
       icon: "edit",
       sub: [
-        { label: "Undo", disabled: true },
-        { label: "Redo", disabled: true },
-        { label: "Cut", disabled: true },
-        { label: "Copy", disabled: true },
-        { label: "Paste", disabled: true },
+        { label: "Undo", run: undoDoc, disabled: !inDoc || !canUndoDoc() },
+        { label: "Redo", run: redoDoc, disabled: !inDoc || !canRedoDoc() },
+        { label: "Cut Page", run: cutPage, disabled: !hasPage },
+        { label: "Copy Page", run: copyPage, disabled: !hasPage },
+        { label: "Paste Page", run: pastePage, disabled: !inDoc || !hasPageClipboard() },
+        { label: "Delete Page", run: () => deletePage(), disabled: !hasPage },
       ],
     },
     {
       label: "View",
       icon: "view",
-      sub: [{ label: s.keypadVisible ? "Hide Keypad" : "Show Keypad", run: toggleKeypad }],
+      sub: [
+        { label: "Page Sorter", run: openSorter, disabled: !inDoc },
+        { label: s.keypadVisible ? "Hide Keypad" : "Show Keypad", run: toggleKeypad },
+      ],
     },
     {
       label: "Insert",
       icon: "insert",
-      disabled: !inDoc,
+      disabled: !inDoc && s.view !== "scratch",
       sub: [
-        { label: "Problem", run: insertProblem },
-        { label: "Page", run: () => openMenu(addPageItems()) },
-        ...APPS.map((a) => ({ label: a.name, icon: a.id, run: () => insertPage(a.id) })),
+        { label: "Problem", run: insertProblem, disabled: !inDoc },
+        { label: "Page", run: () => openMenu(addPageItems()), disabled: !inDoc },
+        ...APPS.map((a) => ({ label: a.name, icon: a.id, run: () => insertPage(a.id), disabled: !inDoc })),
+        ...(s.view === "scratch" ? [{ label: "Save to Document", run: saveScratchToDoc }] : []),
       ],
     },
     { label: "Page Layout", icon: "layout", disabled: true, sub: [] },
     { label: "Settings", icon: "settings", sub: [{ label: "Settings…", run: openSettings }] },
   ];
+}
+
+function saveScratchToDoc() {
+  const page = currentPage();
+  if (page) scratchToDocument(page, getScratchVars());
 }
 
 function appMenu(): MenuItem[] | null {
@@ -350,14 +302,21 @@ export function press(raw: KeyId, mods?: { ctrl?: boolean; shift?: boolean }) {
   // keys that work everywhere
   if (key === "home") return s.view === "home" ? undefined : goHome();
   if (key === "pad") return s.view === "scratch" ? goHome() : openScratch(0);
-  if (key === "save") return s.view === "doc" ? saveDoc() : undefined;
+  if (key === "save") return s.doc ? saveDoc() : undefined;
   if (key === "doc") return openMenu(docMenu());
   if (key === "+page") return s.view === "doc" ? openMenu(addPageItems()) : newDoc();
   if (key === "pageprev") return switchPage(-1);
   if (key === "pagenext") return switchPage(1);
+  if (key === "sorter") return s.view === "doc" ? openSorter() : s.view === "sorter" ? sorterKey("esc") : undefined;
+  if (key === "undo" && (s.view === "doc" || s.view === "sorter") && canUndoDoc() && !appHandlesUndo(s)) return undoDoc();
+  if (key === "redo" && (s.view === "doc" || s.view === "sorter") && canRedoDoc() && !appHandlesUndo(s)) return redoDoc();
+  if (key === "close") return s.view === "doc" || s.view === "sorter" ? closeDoc() : undefined;
+  if (key === "open") return browse();
+  if (key === "new") return newDoc();
 
   if (s.view === "home") return homeKey(key);
   if (s.view === "browse") return browseKey(key);
+  if (s.view === "sorter") return sorterKey(key);
 
   if (key === "menu") {
     const m = appMenu();
@@ -377,6 +336,7 @@ export const CTRL_MAP: Record<string, KeyId> = {
   menu: "context",
   left: "pageprev",
   right: "pagenext",
+  up: "sorter",
   var: "ins:→",
   del: "clear",
   enter: "approx",
@@ -407,14 +367,14 @@ function homeRun(id: string) {
   if (id === "A") return openScratch(0);
   if (id === "B") return openScratch(1);
   if (id === "1") return newDoc();
-  if (id === "2" || id === "3") return browse();
+  if (id === "2") return browse();
+  if (id === "3") return void showRecent();
   if (id === "4") return s.doc ? setState((st) => ({ ...st, view: "doc" })) : undefined;
   if (id === "5") return openSettings();
   if (id.startsWith("app:")) {
     const app = id.slice(4) as AppId;
     if (s.doc) return insertPage(app);
-    const doc: Doc = { id: uid(), name: null, problems: [[newPage(app)]], dirty: true };
-    setState((st) => ({ ...st, doc, cur: { p: 0, i: 0 }, view: "doc" }));
+    newDocWithApp(app);
   }
 }
 
@@ -448,36 +408,4 @@ function homeKey(key: string) {
     if (col === HOME_ICONS) return set(HOME_ICONS[Math.min(HOME_ICONS.length - 1, i + 1)]);
     if (col === HOME_LEFT) return set(HOME_RIGHT[i]);
   }
-}
-
-// ---- Browse (My Documents) ----------------------------------------------
-
-function browseKey(key: string) {
-  const s = getState();
-  const docs = savedDocs();
-  if (key === "esc") return goHome();
-  if (key === "up") return setState((st) => ({ ...st, browseSel: Math.max(0, st.browseSel - 1) }));
-  if (key === "down") return setState((st) => ({ ...st, browseSel: Math.min(docs.length - 1, st.browseSel + 1) }));
-  if ((key === "enter" || key === "click") && docs[s.browseSel]) return openDocById(docs[s.browseSel].id);
-  if (key === "menu")
-    openMenu([
-      { label: "Open", run: () => docs[s.browseSel] && openDocById(docs[s.browseSel].id), disabled: !docs.length },
-      { label: "New Document", run: newDoc },
-      {
-        label: "Delete",
-        disabled: !docs.length,
-        run: () =>
-          showDialog({
-            kind: "confirm",
-            title: "Delete",
-            message: `Delete "${docs[s.browseSel].name}"?`,
-            sel: 1,
-            onYes: () => {
-              deleteDoc(docs[s.browseSel].id);
-              setState((st) => ({ ...st, browseSel: 0 }));
-            },
-            onNo: () => {},
-          }),
-      },
-    ]);
 }

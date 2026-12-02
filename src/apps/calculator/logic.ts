@@ -1,4 +1,4 @@
-import { calculate, clearAtoZ, userVariables } from "../../engine/calc";
+import { clearAtoZInProblem as clearAtoZ, evalInProblem as calculate, problemVariables as userVariables } from "../../state/vars";
 import { type CalcState, type MenuItem, uid } from "../../state/model";
 import { currentPage, getState, setState, updatePageState } from "../../state/store";
 import { openMenu, showDialog, showError } from "../../state/actions";
