@@ -1,50 +1,124 @@
-import { press } from "../state/actions";
+import { press, showDialog } from "../state/actions";
 
-// The Mac keyboard as a second keypad. ⌘ or ctrl stands in for the ctrl key.
+// The Mac keyboard as a second keypad.
+//  - Typing digits, letters and operators works everywhere (Home, menus, apps, dialogs).
+//  - ⌘ shortcuts give the handheld's special keys (menu, doc, home…).
+//  - ⌥ (Option) + a key gives that key's red ctrl function, like pressing ctrl first.
+
 const NAMED: Record<string, string> = {
   Enter: "enter",
   Escape: "esc",
   Tab: "tab",
   Backspace: "del",
+  Delete: "del",
   ArrowUp: "up",
   ArrowDown: "down",
   ArrowLeft: "left",
   ArrowRight: "right",
 };
 
-const CHAR: Record<string, string> = { "*": "·", "×": "·", "÷": "/" };
+const CHAR: Record<string, string> = { "*": "·", "×": "·", "÷": "/", "−": "-" };
+
+/** ⌘ + key → handheld action. */
+const CMD: Record<string, string> = {
+  m: "menu",
+  d: "doc",
+  h: "home",
+  s: "save",
+  i: "+page",
+  p: "pad",
+  o: "open",
+  n: "new",
+  y: "redo",
+  t: "trig",
+  k: "catalog",
+  j: "templates",
+  l: "var",
+  e: "ins:ᴇ",
+  enter: "approx",
+  backspace: "clear",
+  "/": "help",
+  "?": "help",
+};
+
+/** The character a key makes without Option (Option changes e.key on a Mac). */
+function plainChar(e: KeyboardEvent): string | null {
+  const c = e.code;
+  if (c.startsWith("Key")) return c.slice(3).toLowerCase();
+  if (c.startsWith("Digit")) {
+    const d = c.slice(5);
+    if (!e.shiftKey) return d;
+    return { "6": "^", "8": "·", "9": "(", "0": ")" }[d] ?? null;
+  }
+  const map: Record<string, [string, string]> = {
+    Minus: ["-", "-"],
+    Equal: ["=", "+"],
+    Period: [".", "."],
+    Slash: ["/", "/"],
+    Comma: [",", ","],
+  };
+  return map[c] ? map[c][e.shiftKey ? 1 : 0] : null;
+}
+
+export const KEYBOARD_HELP = `Type numbers, letters and + - * / ^ ( ) = directly.
+Return: enter    ⌘Return: ≈ (approximate)
+Esc: esc    Tab: tab    Delete: del    ⌘Delete: clear
+Arrows: move    ⌥← ⌥→ or ⌘← ⌘→: previous / next page
+⌘M menu   ⌘D doc   ⌘H or F1 home   ⌘P scratchpad
+⌘T trig   ⌘K catalog   ⌘J templates   ⌘L var   ⌘E EE
+⌘S save   ⌘O open   ⌘N new   ⌘I insert page   ⌘↑ page sorter
+⌘Z undo   ⌘⇧Z or ⌘Y redo
+⌥ + key: that key's red ctrl function, e.g. ⌥^ is ⁿ√, ⌥2 is √, ⌥( is [ ], ⌥- is ans, ⌥= is ≠≥, ⌥L is sto→
+Shift+letter: capital letter`;
+
+function showHelp() {
+  showDialog({ kind: "error", title: "Keyboard shortcuts", message: KEYBOARD_HELP });
+}
 
 export function installKeyboard() {
   window.addEventListener("keydown", (e) => {
-    const mod = e.metaKey || e.ctrlKey;
-    if (mod && ["c", "v", "x", "q", "w", "r"].includes(e.key.toLowerCase()) && !e.shiftKey) return; // leave system shortcuts
-    let id: string | null = null;
-    if (mod) {
-      const k = e.key.toLowerCase();
-      id =
-        { m: "menu", d: "doc", h: "home", s: "save", i: "+page", enter: "approx", backspace: "clear", p: "pad", o: "open", n: "new", z: e.shiftKey ? "redo" : "undo", y: "redo" }[k] ??
-        { ArrowLeft: "pageprev", ArrowRight: "pagenext", ArrowUp: "sorter" }[e.key] ??
-        null;
+    if (e.isComposing) return;
+    const cmd = e.metaKey || e.ctrlKey;
+    const k = e.key.toLowerCase();
+    // leave copy/paste/quit/close/reload/minimise to the system
+    if (cmd && ["c", "v", "x", "q", "w", "r", "a"].includes(k) && !e.shiftKey) return;
+
+    if (cmd) {
+      let id: string | null = CMD[k] ?? null;
+      if (k === "z") id = e.shiftKey ? "redo" : "undo";
+      if (e.key === "ArrowLeft") id = "pageprev";
+      if (e.key === "ArrowRight") id = "pagenext";
+      if (e.key === "ArrowUp") id = "sorter";
       if (!id) return;
-    } else if (e.altKey && (e.key === "ArrowLeft" || e.key === "ArrowRight")) {
-      id = e.key === "ArrowLeft" ? "pageprev" : "pagenext";
-    } else if (NAMED[e.key]) {
-      id = NAMED[e.key];
-      if (e.key === "Tab" && e.shiftKey) {
-        e.preventDefault();
-        press("tab", { shift: true });
-        return;
-      }
-    } else if (e.key === "F1") id = "home";
-    else if (e.key.length === 1) {
-      const ch = CHAR[e.key] ?? e.key;
-      id = "ins:" + ch;
       e.preventDefault();
-      press(id, { ctrl: false, shift: false });
+      if (id === "help") return showHelp();
+      return press(id, { ctrl: false, shift: false });
+    }
+
+    if (e.altKey) {
+      e.preventDefault();
+      if (e.key === "ArrowLeft") return press("pageprev", { ctrl: false });
+      if (e.key === "ArrowRight") return press("pagenext", { ctrl: false });
+      if (NAMED[e.key]) return press(NAMED[e.key], { ctrl: true, shift: false });
+      const ch = plainChar(e);
+      if (ch === "-") return press("neg", { ctrl: true, shift: false }); // ⌥- = ans
+      if (ch === "l") return press("var", { ctrl: true, shift: false }); // ⌥L = sto→
+      if (ch === "2") return press("ins:^2", { ctrl: true, shift: false }); // ⌥2 = √
+      if (ch) return press("ins:" + ch, { ctrl: true, shift: false });
       return;
     }
-    if (!id) return;
-    e.preventDefault();
-    press(id, { ctrl: false });
+
+    if (e.key === "F1") {
+      e.preventDefault();
+      return press("home", { ctrl: false });
+    }
+    if (NAMED[e.key]) {
+      e.preventDefault();
+      return press(NAMED[e.key], { ctrl: false, shift: e.shiftKey && e.key === "Tab" });
+    }
+    if (e.key.length === 1) {
+      e.preventDefault();
+      return press("ins:" + (CHAR[e.key] ?? e.key), { ctrl: false, shift: false });
+    }
   });
 }

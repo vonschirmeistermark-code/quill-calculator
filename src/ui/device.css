@@ -102,7 +102,7 @@ button { font: inherit; }
 .dlg-shade { position: absolute; inset: 0; display: flex; align-items: center; justify-content: center; z-index: 50; }
 .dlg { min-width: 240px; max-width: 360px; background: var(--menu-bg); border: 1px solid #4d6690; box-shadow: 2px 4px 12px rgba(0,0,0,.4); font-size: 13px; }
 .dlg-title { background: linear-gradient(#f2f6fc, #c9d6ea); padding: 3px 8px; font-weight: 700; border-bottom: 1px solid #8ea2c4; }
-.dlg-body { padding: 10px 12px; }
+.dlg-body { padding: 10px 12px; white-space: pre-line; }
 .dlg-field { display: inline-block; min-width: 140px; background: #fff; border: 1px solid #7d93b8; padding: 1px 4px; }
 .dlg-buttons { display: flex; justify-content: flex-end; gap: 8px; padding: 0 10px 8px; }
 .dlg-btn { border: 1px solid #7d93b8; background: #f4f7fc; padding: 1px 12px; border-radius: 3px; }

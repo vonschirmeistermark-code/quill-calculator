@@ -1,0 +1,15 @@
+.lists { position: absolute; inset: 0; background: #fff; font-size: 13px; }
+.lists table { width: 100%; border-collapse: collapse; table-layout: fixed; }
+.lists th, .lists td { border: 1px solid #c9d3e3; height: 22px; padding: 0 4px; overflow: hidden; white-space: nowrap; text-overflow: ellipsis; }
+.lists thead th { background: linear-gradient(#f3f5f9, #d9dfea); font-weight: 600; text-align: left; height: 20px; }
+.lists thead th.cur { background: linear-gradient(#e2ebfa, #bccde9); }
+.lists .ls-name { font-weight: 400; margin-left: 6px; color: #23407a; }
+.lists th.corner, .lists tbody th { width: 26px; background: #eef1f6; text-align: center; font-weight: 400; color: #445; }
+.lists tbody th.cur { background: #d3def2; }
+.lists td { text-align: right; }
+.lists td.text { text-align: left; }
+.lists tr.namerow td { text-align: left; color: #23407a; background: #f7f9fc; }
+.lists tr.formularow td { text-align: left; color: #555; font-size: 11.5px; background: #f7f9fc; }
+.lists td.sel { box-shadow: inset 0 0 0 2px #1d4fa3; }
+.ls-edit { display: block; text-align: left; }
+.ls-status { position: absolute; left: 0; right: 0; bottom: 0; height: 20px; background: #e9eef6; border-top: 1px solid #9aaccb; font-size: 12px; padding: 2px 6px; white-space: nowrap; overflow: hidden; }
