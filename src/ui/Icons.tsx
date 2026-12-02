@@ -72,7 +72,7 @@ export const MenuGlyph = ({ name }: { name?: string }) => {
     calculus: "∫",
     probability: "⚄",
     statistics: "x̄",
-    matrix: "[⋮]",
+    matrix: "[ ]",
     finance: "$€",
     file: "🗎",
     edit: "✎",

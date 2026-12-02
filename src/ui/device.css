@@ -89,7 +89,7 @@ button { font: inherit; }
 .menu-row { display: flex; align-items: center; height: 18px; padding-right: 6px; white-space: nowrap; }
 .menu-row.sel { background: var(--menu-sel); color: #fff; }
 .menu-row.disabled { color: #8a96ab; }
-.menu-icon { width: 22px; display: inline-flex; justify-content: center; font-size: 11px; color: #2a3f66; }
+.menu-icon { width: 22px; overflow: hidden; white-space: nowrap; letter-spacing: -1px; display: inline-flex; justify-content: center; font-size: 11px; color: #2a3f66; }
 .menu-row.sel .menu-icon { color: #fff; }
 .menu-k { width: 16px; }
 .menu-label { flex: 1; overflow: hidden; text-overflow: ellipsis; }
@@ -154,3 +154,5 @@ button { font: inherit; }
 .keywrap.small .alt { display: none; }
 .keywrap.small .key { height: 24px; font-size: 12px; border-radius: 6px; }
 .keywrap.small .key.dark { font-size: 12px; }
+.dlg-field.sel { box-shadow: 0 0 0 2px var(--menu-sel); }
+.settings .dlg-field { min-width: 120px; min-height: 20px; }

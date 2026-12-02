@@ -213,6 +213,24 @@ function DialogBox() {
         {buttons(["OK", "Cancel"], 0)}
       </>
     );
+  } else if (d.kind === "form") {
+    body = (
+      <>
+        <div className="dlg-title">{d.title}</div>
+        <div className="dlg-body settings">
+          {d.fields.map((f, i) => (
+            <div key={f.label} className="set-row">
+              <span>{f.label}</span>
+              <span className={"dlg-field" + (i === d.field ? " sel" : "")}>
+                {f.value}
+                {i === d.field && <span className="caret" />}
+              </span>
+            </div>
+          ))}
+        </div>
+        {buttons(["OK", "Cancel"], 0)}
+      </>
+    );
   } else {
     const dr = d.draft;
     const rows: [string, string][] = [

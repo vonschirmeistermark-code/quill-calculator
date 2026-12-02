@@ -108,6 +108,24 @@ function dialogKeyPress(key: string) {
     if (key.startsWith("ins:")) return showDialog({ ...d, value: (d.value + key.slice(4)).slice(0, 24) });
     return;
   }
+  if (d.kind === "form") {
+    if (key === "esc") return closeDialog();
+    const n = d.fields.length;
+    if (key === "enter") {
+      closeDialog();
+      return d.onOk(d.fields.map((f) => f.value.trim()));
+    }
+    if (key === "up" || (key === "tab" && getState().mods.shift)) return showDialog({ ...d, field: (d.field + n - 1) % n });
+    if (key === "down" || key === "tab") return showDialog({ ...d, field: (d.field + 1) % n });
+    const edit = (fn: (v: string) => string) =>
+      showDialog({ ...d, fields: d.fields.map((f, i) => (i === d.field ? { ...f, value: fn(f.value) } : f)) });
+    if (key === "del") return edit((v) => v.slice(0, -1));
+    if (key === "clear") return edit(() => "");
+    if (key === "neg") return edit((v) => v + "-");
+    if (key === "pi") return edit((v) => v + "π");
+    if (key.startsWith("ins:")) return edit((v) => v + key.slice(4));
+    return;
+  }
   if (d.kind === "settings") {
     const dr = d.draft;
     if (key === "esc") return closeDialog();

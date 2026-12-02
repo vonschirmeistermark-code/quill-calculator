@@ -27,10 +27,12 @@ export function bootCalc(): Promise<void> {
   return booted;
 }
 
-const unquote = (s: string) => s.replace(/^"/, "").replace(/"$/, "");
+const unquote = (s: string) => s.trim().replace(/^"/, "").replace(/"$/, "");
+/** Show the app's internal names the way the user typed them. */
+const fixNames = (tex: string) => tex.replace(/\\mathrm\{qans\}|\bqans\b/g, "\\mathrm{ans}").replace(/\btlog\b/g, "log").replace(/\btmod\b/g, "mod").replace(/\bq(nDeriv|arcLen)\b/g, "$1");
 
 async function latexOf(expr: string): Promise<string> {
-  return unquote(await giacRaw(`latex(${expr})`)).replace(/\\\\/g, "\\");
+  return fixNames(unquote(await giacRaw(`latex(${expr})`)));
 }
 
 function errorFrom(out: string, logs: string[]): string | null {
@@ -56,18 +58,22 @@ export async function calculate(entry: string, settings: CalcSettings, forceAppr
   let inputLatex = entry;
   try {
     const q = await giacRaw(`latex(quote(${code}))`);
-    if (!q.startsWith("GIAC_ERROR")) inputLatex = unquote(q).replace(/\\\\/g, "\\");
+    if (!q.startsWith("GIAC_ERROR")) inputLatex = fixNames(unquote(q));
   } catch {
     /* keep plain text */
   }
 
-  const { out, logs } = await giacCall(code);
+  const reply = await giacCall(code);
+  const out = reply.out.trim();
+  const logs = reply.logs;
   const err = errorFrom(out, logs);
   if (err) return { ok: false, inputLatex, error: err };
 
   // A definition (Define f(x)=…, f(x):=…) answers "Done", as on the handheld.
-  if (/^\(.*\)->/.test(out) || /^purge|^"No such variable/.test(out) || /^\d+$/.test(out) && /^purge\(/.test(code))
-    return { ok: true, inputLatex, outputLatex: "\\text{Done}", text: "Done" };
+  if (/^\(.*\)->/.test(out) || /^purge\(/.test(code)) {
+    const plain = entry.replace(/\\/g, "\\backslash ").replace(/[{}$&#%_^~]/g, (c) => "\\" + c);
+    return { ok: true, inputLatex: `\\text{${plain}}`, outputLatex: "\\text{Done}", text: "Done" };
+  }
 
   await giacRaw("qres:=ans()");
   const exactText = unquote(await giacRaw("string(qres)"));
@@ -83,6 +89,7 @@ export async function calculate(entry: string, settings: CalcSettings, forceAppr
     forceApprox ||
     settings.mode === "approx" ||
     (settings.mode === "auto" && !settings.cas && !isRationalText(exactText) && free.length === 0) ||
+    /\d{13,}/.test(exactText) || // very long whole numbers show as 1.18059E21
     /\d\.\d*|\d\./.test(exactText); // decimals in, decimals out
 
   if (wantApprox && free.length === 0) {

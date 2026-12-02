@@ -53,6 +53,7 @@ export type MenuLevel = { items: MenuItem[]; sel: number };
 export type Dialog =
   | { kind: "error"; title: string; message: string }
   | { kind: "prompt"; title: string; label: string; value: string; onOk: (v: string) => void }
+  | { kind: "form"; title: string; fields: { label: string; value: string }[]; field: number; onOk: (values: string[]) => void }
   | { kind: "settings"; field: number; draft: CalcSettings & { keypad: boolean } }
   | { kind: "confirm"; title: string; message: string; sel: number; onYes: () => void; onNo: () => void };
 

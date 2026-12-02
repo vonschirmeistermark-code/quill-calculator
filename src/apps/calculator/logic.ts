@@ -1,7 +1,7 @@
 import { calculate, clearAtoZ, userVariables } from "../../engine/calc";
 import { type CalcState, type MenuItem, uid } from "../../state/model";
 import { currentPage, getState, setState, updatePageState } from "../../state/store";
-import { openMenu, showError } from "../../state/actions";
+import { openMenu, showDialog, showError } from "../../state/actions";
 
 function calc(): CalcState | null {
   const p = currentPage();
@@ -127,6 +127,25 @@ async function varMenu() {
   openMenu(vars.map((v) => ({ label: v, run: () => insertText(v) })));
 }
 
+/**
+ * A menu item that opens a form like the handheld's wizards (Normal Cdf…),
+ * then pastes the finished call, e.g. normCdf(-1,1,0,1).
+ */
+const wizard = (label: string, title: string, name: string, fields: [string, string][]): MenuItem => ({
+  label,
+  run: () =>
+    showDialog({
+      kind: "form",
+      title,
+      field: 0,
+      fields: fields.map(([l, v]) => ({ label: l, value: v })),
+      onOk: (vals) => {
+        while (vals.length && vals[vals.length - 1] === "") vals.pop();
+        insertText(`${name}(${vals.join(",")})`);
+      },
+    }),
+});
+
 const fn = (label: string, template: string, disabled = false): MenuItem => ({
   label,
   run: () => insertTemplate(template),
@@ -246,7 +265,7 @@ export function calculatorMenu(): MenuItem[] {
       label: "Calculus",
       icon: "calculus",
       sub: [
-        fn("Numerical Derivative at a Point…", "nDeriv(□,x=)"),
+        wizard("Numerical Derivative at a Point…", "Numerical Derivative at a Point", "nDeriv", [["Expression:", ""], ["Variable = Value:", "x="]]),
         fn("Numerical Integral", "nInt(□,x,,)"),
         fn("Sum", "sum(□,k,1,)"),
         fn("Product", "product(□,k,1,)"),
@@ -267,13 +286,13 @@ export function calculatorMenu(): MenuItem[] {
         {
           label: "Distributions",
           sub: [
-            fn("Normal Pdf…", "normPdf(□,0,1)"),
-            fn("Normal Cdf…", "normCdf(□,,0,1)"),
-            fn("Inverse Normal…", "invNorm(□,0,1)"),
-            fn("Binomial Pdf…", "binomPdf(□,,)"),
-            fn("Binomial Cdf…", "binomCdf(□,,,)"),
-            fn("Poisson Pdf…", "poissPdf(□,)"),
-            fn("Poisson Cdf…", "poissCdf(□,,)"),
+            wizard("Normal Pdf…", "Normal Pdf", "normPdf", [["X Value:", ""], ["μ:", "0"], ["σ:", "1"]]),
+            wizard("Normal Cdf…", "Normal Cdf", "normCdf", [["Lower Bound:", "-1ᴇ99"], ["Upper Bound:", ""], ["μ:", "0"], ["σ:", "1"]]),
+            wizard("Inverse Normal…", "Inverse Normal", "invNorm", [["Area:", ""], ["μ:", "0"], ["σ:", "1"]]),
+            wizard("Binomial Pdf…", "Binomial Pdf", "binomPdf", [["Num Trials, n:", ""], ["Prob Success, p:", ""], ["X Value:", ""]]),
+            wizard("Binomial Cdf…", "Binomial Cdf", "binomCdf", [["Num Trials, n:", ""], ["Prob Success, p:", ""], ["Lower Bound:", "0"], ["Upper Bound:", ""]]),
+            wizard("Poisson Pdf…", "Poisson Pdf", "poissPdf", [["λ:", ""], ["X Value:", ""]]),
+            wizard("Poisson Cdf…", "Poisson Cdf", "poissCdf", [["λ:", ""], ["Lower Bound:", "0"], ["Upper Bound:", ""]]),
           ],
         },
       ],
