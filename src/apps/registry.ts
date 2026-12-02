@@ -6,13 +6,14 @@ import { graphsApp } from "./graphs";
 import { listsApp } from "./lists";
 import { dataApp } from "./data";
 import { notesApp } from "./notes";
+import { geometryApp } from "./geometry";
 import { placeholderApp } from "./placeholder";
 
 /** Every app the shell knows. To add one, write an AppModule and list it here. */
 export const APP_MODULES: Record<AppId, AppModule<any>> = {
   calculator: calculatorApp,
   graphs: graphsApp,
-  geometry: placeholderApp("geometry", "Geometry"),
+  geometry: geometryApp,
   lists: listsApp,
   data: dataApp,
   notes: notesApp,
