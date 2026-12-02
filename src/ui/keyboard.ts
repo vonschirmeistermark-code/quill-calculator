@@ -17,7 +17,10 @@ const NAMED: Record<string, string> = {
   ArrowRight: "right",
 };
 
-const CHAR: Record<string, string> = { "*": "·", "×": "·", "÷": "/", "−": "-" };
+const CHAR: Record<string, string> = { "*": "·", "×": "·", "÷": "/", "−": "-", "√": "√(" };
+
+/** Maths symbols the Mac types with Option (⌥P π, ⌥V √, ⌥, ≤, ⌥. ≥, ⌥= ≠, ⌥5 ∞, ⌥⇧8 °) are typed as is. */
+const OPTION_SYMBOLS = new Set(["π", "√", "≤", "≥", "≠", "∞", "°", "÷"]);
 
 /** ⌘ + key → handheld action. */
 const CMD: Record<string, string> = {
@@ -68,7 +71,7 @@ Arrows: move    ⌥← ⌥→ or ⌘← ⌘→: previous / next page
 ⌘T trig   ⌘K catalog   ⌘J templates   ⌘L var   ⌘E EE
 ⌘S save   ⌘O open   ⌘N new   ⌘I insert page   ⌘↑ page sorter
 ⌘Z undo   ⌘⇧Z or ⌘Y redo
-⌥ + key: that key's red ctrl function, e.g. ⌥^ is ⁿ√, ⌥2 is √, ⌥( is [ ], ⌥- is ans, ⌥= is ≠≥, ⌥L is sto→
+Mac symbols work: ⌥P π, ⌥V √, ⌥, ≤, ⌥. ≥, ⌥= ≠, ⌥5 ∞\n⌥ + other keys: that key's red ctrl function, e.g. ⌥^ is ⁿ√, ⌥2 is √, ⌥( is [ ], ⌥- is ans, ⌥L is sto→
 Shift+letter: capital letter`;
 
 function showHelp() {
@@ -95,6 +98,10 @@ export function installKeyboard() {
       return press(id, { ctrl: false, shift: false });
     }
 
+    if (e.altKey && OPTION_SYMBOLS.has(e.key)) {
+      e.preventDefault();
+      return press("ins:" + (CHAR[e.key] ?? e.key), { ctrl: false, shift: false });
+    }
     if (e.altKey) {
       e.preventDefault();
       if (e.key === "ArrowLeft") return press("pageprev", { ctrl: false });

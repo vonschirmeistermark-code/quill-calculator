@@ -1,0 +1,7 @@
+.notes { position: absolute; inset: 0; background: #fff; overflow-y: auto; padding: 6px 8px; font-size: 14px; }
+.n-text { white-space: pre-wrap; word-break: break-word; line-height: 1.5; }
+.n-box { display: inline-block; border: 1px solid #8aa1c8; border-radius: 3px; padding: 0 4px; margin: 0 1px; background: #f3f7fd; font-family: "SF Mono", Menlo, monospace; font-size: 13px; }
+.n-box.editing { border-color: #1d4fa3; box-shadow: 0 0 0 1px #1d4fa3; }
+.n-ans { font-family: -apple-system, BlinkMacSystemFont, "Helvetica Neue", Arial, sans-serif; }
+.n-ans.err { color: #b0201a; }
+.n-hint { color: #8090a8; font-size: 12px; margin-top: 6px; }
