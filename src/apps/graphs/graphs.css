@@ -1,0 +1,18 @@
+/* Graphs page (work in progress) */
+.graphs { position: absolute; inset: 0; overflow: hidden; background: #fff; }
+.g-canvas { position: absolute; left: 0; top: 0; touch-action: none; }
+.g-entry { position: absolute; left: 0; right: 0; bottom: 0; display: flex; background: #eef2f8; border-top: 1px solid #9aaccb; font-size: 14px; }
+.g-entry-expand { width: 14px; font-size: 9px; line-height: 10px; color: #4d6690; padding-top: 2px; }
+.g-entry-rows { flex: 1; }
+.g-entry-row { display: flex; padding: 2px 4px; }
+.g-entry-prefix { margin-right: 2px; }
+.g-entry-field { flex: 1; background: #fff; border: 1px solid #c3cfe2; padding: 0 3px; min-height: 18px; }
+.g-entry-row.cur .g-entry-field { border-color: #1d4fa3; }
+.g-table { position: absolute; top: 0; right: 0; bottom: 0; width: 45%; overflow: hidden; border-left: 1px solid #6e86ad; background: #fff; font-size: 12px; }
+.g-table table { width: 100%; border-collapse: collapse; }
+.g-table th, .g-table td { border: 1px solid #d5dcea; padding: 1px 3px; text-align: right; }
+.g-table tr.sel td { background: #dbe6f6; }
+.g-fields .set-row { display: flex; justify-content: space-between; align-items: center; margin-bottom: 4px; gap: 8px; }
+.g-fields .dlg-field { min-width: 90px; }
+.g-fields .dlg-field.sel { box-shadow: 0 0 0 2px var(--menu-sel); }
+.g-err { color: #b0201a; font-size: 12px; margin-top: 4px; }
