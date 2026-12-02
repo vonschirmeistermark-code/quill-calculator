@@ -12,6 +12,16 @@ import { migrateOldDocs } from "./state/documents";
 
 if (getState().scratch.pages.length === 0)
   setState((s) => ({ ...s, scratch: { pages: [newPage("calculator"), newPage("graphs")], current: 0 } }));
+// Pages saved while an app was still a placeholder have empty state: start them fresh.
+setState((s) => ({
+  ...s,
+  scratch: {
+    ...s.scratch,
+    pages: s.scratch.pages.map((p) =>
+      p.state && typeof p.state === "object" && Object.keys(p.state).length === 0 ? newPage(p.app) : p,
+    ),
+  },
+}));
 
 installKeyboard();
 void migrateOldDocs();
