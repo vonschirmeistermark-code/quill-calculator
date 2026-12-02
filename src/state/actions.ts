@@ -1,6 +1,6 @@
 import { APPS, type AppId, type Dialog, type Doc, type MenuItem, uid } from "./model";
 import { APP_MODULES, newPage } from "../apps/registry";
-import { currentPage, getState, savedDocs, setState, writeDoc } from "./store";
+import { currentPage, deleteDoc, getState, savedDocs, setState, writeDoc } from "./store";
 
 // ---- menus ---------------------------------------------------------------
 
@@ -472,8 +472,7 @@ function browseKey(key: string) {
             title: "Delete",
             message: `Delete "${docs[s.browseSel].name}"?`,
             sel: 1,
-            onYes: async () => {
-              const { deleteDoc } = await import("./store");
+            onYes: () => {
               deleteDoc(docs[s.browseSel].id);
               setState((st) => ({ ...st, browseSel: 0 }));
             },

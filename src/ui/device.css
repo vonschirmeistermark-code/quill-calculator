@@ -69,7 +69,9 @@ button { font: inherit; }
 
 /* calculator */
 .calc { position: absolute; inset: 0; overflow-y: auto; padding: 2px 6px 6px; scrollbar-width: thin; }
-.calc-item { border-bottom: 1px solid #dfe5ee; padding: 3px 0; }
+.calc-item { border-bottom: 1px solid #dfe5ee; padding: 3px 0; display: flex; flex-wrap: wrap; align-items: center; justify-content: space-between; column-gap: 12px; }
+.calc-in { max-width: 100%; overflow-x: auto; }
+.calc-out { margin-left: auto; max-width: 100%; overflow-x: auto; }
 .calc-in, .calc-out { padding: 1px 4px; border-radius: 3px; min-height: 20px; }
 .calc-out { text-align: right; }
 .calc-in.sel, .calc-out.sel { background: #c9dbf7; box-shadow: inset 0 0 0 1px #6f93cc; }

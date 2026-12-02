@@ -14,7 +14,7 @@ npm run dev        # opens at http://localhost:1420 in a browser
 npm test           # unit tests
 ```
 
-Mac app (Tauri) — see `src-tauri/` once added:
+Mac app (Tauri, in `src-tauri/`):
 
 ```bash
 npm run app:dev    # native window
@@ -60,3 +60,19 @@ Change page state with `updatePageState()`; open menus with `openMenu()`.
 ## Licence
 
 GPL-3.0-or-later, because the Giac engine is GPL.
+
+## Getting the Mac app
+
+**Easiest:** on GitHub open *Actions ▸ Build Mac app ▸ Run workflow*. After about 10 minutes the
+run page has a **Quill-mac** download containing `Quill_0.1.0_universal.dmg`. The app is not
+signed, so the first time right-click Quill.app ▸ Open.
+
+**Build it yourself on the Mac** (one-time setup: `xcode-select --install`, then Node from
+nodejs.org and Rust from rustup.rs):
+
+```bash
+git clone https://github.com/vonschirmeistermark-code/quill-calculator
+cd quill-calculator
+npm install
+npm run app:build   # Quill.app lands in src-tauri/target/release/bundle/macos/
+```
