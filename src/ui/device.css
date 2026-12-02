@@ -159,3 +159,31 @@ button { font: inherit; }
 .dlg-field.sel { box-shadow: 0 0 0 2px var(--menu-sel); }
 .settings .dlg-field { min-width: 120px; min-height: 20px; }
 .menu-more { text-align: center; font-size: 9px; color: var(--menu-sel); height: 10px; line-height: 10px; }
+
+/* ---------- documents: file browser ---------- */
+.fb-bar { height: 22px; display: flex; align-items: center; padding: 0 6px; background: linear-gradient(#2c2f3a, #14151b); color: #fff; font-size: 13px; }
+.fb-title { flex: 1; font-weight: 600; }
+.fb-head { display: flex; align-items: center; height: 18px; font-size: 12px; font-weight: 600; background: linear-gradient(#f3f5f9, #d9dfea); border-bottom: 1px solid #a9b5c9; }
+.fb-head .fb-name { flex: 1; padding-left: 22px; }
+.fb-sort { width: 14px; font-size: 9px; }
+.fb-size { width: 64px; text-align: right; padding-right: 8px; border-left: 1px solid #a9b5c9; }
+.fb-list { position: absolute; top: 40px; left: 0; right: 0; bottom: 0; overflow-y: auto; scrollbar-width: thin; }
+.fb-row { display: flex; align-items: center; height: 21px; font-size: 13.5px; }
+.fb-row .fb-size { border-left-color: #c7d0de; }
+.fb-row.sel { background: var(--menu-sel); color: #fff; }
+.fb-row.cut { opacity: .5; }
+.fb-mark { width: 8px; text-align: center; font-size: 12px; }
+.fb-row .fb-name { flex: 1; display: flex; align-items: center; gap: 5px; overflow: hidden; white-space: nowrap; }
+.fb-label { overflow: hidden; text-overflow: ellipsis; }
+.fb-icon { flex: none; }
+
+/* ---------- documents: page sorter ---------- */
+.sorter { overflow-y: auto; padding: 4px 6px; background: #eef2f8; scrollbar-width: thin; }
+.sorter-problem { margin-bottom: 6px; }
+.sorter-h { font-size: 12px; font-weight: 700; color: #34507f; border-bottom: 1px solid #b9c6da; margin-bottom: 4px; }
+.sorter-tiles { display: flex; flex-wrap: wrap; gap: 6px; }
+.sorter-tile { width: 58px; height: 50px; background: #fff; border: 1px solid #b9c6da; border-radius: 3px; display: flex; flex-direction: column; align-items: center; justify-content: center; font-size: 11px; gap: 2px; }
+.sorter-tile.sel { border: 2px solid var(--menu-sel); }
+.sorter-tile.grab { box-shadow: 0 3px 8px rgba(0,0,0,.4); transform: translateY(-2px); background: #fff9e0; }
+.sorter-empty { font-size: 11px; color: #789; padding: 6px; }
+.sorter-hint { font-size: 10.5px; color: #567; text-align: center; margin-top: 6px; }

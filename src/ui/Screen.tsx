@@ -1,23 +1,14 @@
 import { APP_MODULES } from "../apps/registry";
 import { APPS } from "../state/model";
 import { DIGIT_CHOICES, HOME_ICONS, menuKey, press } from "../state/actions";
-import { currentPage, savedDocs, useAppState } from "../state/store";
+import { currentPage, useAppState } from "../state/store";
+import { Browse, DocTitleBar, PageSorter, StatusRight, docTitle } from "./Documents";
 import { AppIcon, Battery, HomeIcon, MenuGlyph } from "./Icons";
-
-function StatusRight() {
-  const { settings } = useAppState();
-  return (
-    <span className="status-right">
-      <span className="angle">{settings.angle === "rad" ? "RAD" : "DEG"}</span>
-      <Battery />
-    </span>
-  );
-}
 
 function Home() {
   const s = useAppState();
   const sel = s.homeSel;
-  const docName = s.doc ? (s.doc.dirty ? "*" : "") + (s.doc.name ?? "Unsaved") : null;
+  const docName = s.doc ? docTitle(s.doc) : null;
   const focusedApp = sel.startsWith("app:") ? APPS.find((a) => "app:" + a.id === sel) : null;
   const item = (id: string, label: string, disabled = false) => (
     <div
@@ -69,65 +60,17 @@ function Home() {
   );
 }
 
-function Browse() {
-  const s = useAppState();
-  const docs = savedDocs();
-  return (
-    <div className="browse">
-      <div className="doc-bar">
-        <span className="doc-name">My Documents</span>
-        <StatusRight />
-      </div>
-      <div className="browse-head">
-        <span>Name</span>
-        <span>Pages</span>
-      </div>
-      <div className="browse-list">
-        {docs.length === 0 && <div className="browse-empty">No saved documents yet. Press menu for New Document.</div>}
-        {docs.map((d, i) => (
-          <div key={d.id} className={"browse-row" + (i === s.browseSel ? " sel" : "")}>
-            <span>🗎 {d.name}</span>
-            <span>{d.problems.flat().length}</span>
-          </div>
-        ))}
-      </div>
-    </div>
-  );
-}
-
 function TitleBar() {
   const s = useAppState();
-  if (s.view === "scratch") {
-    return (
-      <div className="pad-bar">
-        {s.scratch.pages.map((p, i) => (
-          <span key={p.id} className={"pad-tab" + (i === s.scratch.current ? " cur" : "")}>
-            <AppIcon app={p.app} size={15} />
-          </span>
-        ))}
-        <span className="pad-title">Scratchpad</span>
-        <StatusRight />
-        <span className="close">✕</span>
-      </div>
-    );
-  }
-  const doc = s.doc!;
-  const tabs = doc.problems.flatMap((pr, p) => pr.map((_, i) => ({ p, i })));
-  const at = tabs.findIndex((t) => t.p === s.cur.p && t.i === s.cur.i);
-  const start = Math.max(0, Math.min(at - 1, tabs.length - 3));
+  if (s.view !== "scratch") return <DocTitleBar />;
   return (
-    <div className="doc-bar">
-      <span className="tab-arrow">{start > 0 ? "◂" : ""}</span>
-      {tabs.slice(start, start + 3).map((t) => (
-        <span key={`${t.p}.${t.i}`} className={"doc-tab" + (t.p === s.cur.p && t.i === s.cur.i ? " cur" : "")}>
-          {t.p + 1}.{t.i + 1}
+    <div className="pad-bar">
+      {s.scratch.pages.map((p, i) => (
+        <span key={p.id} className={"pad-tab" + (i === s.scratch.current ? " cur" : "")}>
+          <AppIcon app={p.app} size={15} />
         </span>
       ))}
-      <span className="tab-arrow">{start + 3 < tabs.length ? "▸" : ""}</span>
-      <span className="doc-name">
-        {doc.dirty ? "*" : ""}
-        {doc.name ?? "Unsaved"}
-      </span>
+      <span className="pad-title">Scratchpad</span>
       <StatusRight />
       <span className="close">✕</span>
     </div>
@@ -274,7 +217,8 @@ export function Screen() {
     <div className="screen">
       {s.view === "home" && <Home />}
       {s.view === "browse" && <Browse />}
-      {(s.view === "doc" || s.view === "scratch") && (
+      {s.view === "sorter" && s.doc && <PageSorter />}
+      {((s.view === "doc" && s.doc) || s.view === "scratch") && (
         <>
           <TitleBar />
           <PageArea />

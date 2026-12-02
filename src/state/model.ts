@@ -38,6 +38,33 @@ export type Doc = {
   problems: Page[][];
   dirty: boolean;
   savedAt?: number;
+  /** Where the document is saved (a .qdoc file), once it has been saved. */
+  path?: string;
+  /**
+   * Variables of each problem, parallel to `problems`: name -> Giac definition
+   * text ("3/4", "(x)->x^2+1"). Pages in the same problem share them.
+   */
+  problemVars?: Record<string, string>[];
+};
+
+/** One row of the My Documents tree. */
+export type BrowseRow = {
+  path: string;
+  name: string;
+  isDir: boolean;
+  size: number;
+  modified: number;
+  depth: number;
+  open?: boolean; // folders: expanded
+};
+
+export type BrowseState = {
+  rows: BrowseRow[];
+  sel: number;
+  expanded: string[]; // folder paths that are open
+  sort: "name" | "size" | "date";
+  clipboard: { path: string; cut: boolean } | null;
+  loading: boolean;
 };
 
 export type MenuItem = {
@@ -57,7 +84,7 @@ export type Dialog =
   | { kind: "settings"; field: number; draft: CalcSettings & { keypad: boolean } }
   | { kind: "confirm"; title: string; message: string; sel: number; onYes: () => void; onNo: () => void };
 
-export type View = "home" | "doc" | "scratch" | "browse";
+export type View = "home" | "doc" | "scratch" | "browse" | "sorter";
 
 export type AppState = {
   view: View;
@@ -65,7 +92,11 @@ export type AppState = {
   scratch: { pages: Page[]; current: number };
   doc: Doc | null;
   cur: { p: number; i: number }; // problem index, page index
-  browseSel: number;
+  browse: BrowseState;
+  /** Page sorter selection: index into the flat page list. */
+  sorterSel: number;
+  /** Page sorter: page id being moved (grabbed), if any. */
+  sorterGrab: string | null;
   menu: MenuLevel[] | null;
   dialog: Dialog | null;
   mods: { ctrl: boolean; shift: boolean; caps: boolean };

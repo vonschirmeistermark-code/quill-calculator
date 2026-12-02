@@ -8,11 +8,13 @@ import { installKeyboard } from "./ui/keyboard";
 import { getState, setState, useAppState } from "./state/store";
 import { newPage } from "./apps/registry";
 import { bootCalc } from "./engine/calc";
+import { migrateOldDocs } from "./state/documents";
 
 if (getState().scratch.pages.length === 0)
   setState((s) => ({ ...s, scratch: { pages: [newPage("calculator"), newPage("graphs")], current: 0 } }));
 
 installKeyboard();
+void migrateOldDocs();
 bootCalc().catch((e) => console.error("Engine failed to start", e));
 
 const DEVICE_W = 470;
