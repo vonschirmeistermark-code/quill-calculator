@@ -5,6 +5,8 @@ const SYMBOLS: [RegExp, string][] = [
   [/÷/g, "/"],
   [/[−‾]/g, "-"],
   [/π/g, "pi"],
+  [/\{/g, "["], // the handheld writes lists in braces
+  [/\}/g, "]"],
   [/√\(/g, "sqrt("],
   [/→/g, "=>"],
   [/≤/g, "<="],

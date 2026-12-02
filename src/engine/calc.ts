@@ -33,6 +33,16 @@ const texText = (t: string) =>
     c === "\\" ? "\\backslash{}" : c === "^" ? "\\textasciicircum{}" : c === "~" ? "\\textasciitilde{}" : "\\" + c,
   );
 
+/** The handheld writes lists in braces {1,2,3}; matrices keep their brackets. */
+function listBraces(tex: string, text: string): string {
+  const t = text.replace(/^(list|matrix)/, "");
+  if (t.startsWith("[["))
+    return tex.replace(/\\left\(\s*\\begin\{array\}/g, "\\left[\\begin{array}").replace(/\\end\{array\}\s*\\right\)/g, "\\end{array}\\right]");
+  if (!t.startsWith("[")) return tex;
+  const m = tex.trim().match(/^\[(.*)\]$/s);
+  return m ? `\\{${m[1]}\\}` : tex;
+}
+
 const unquote = (s: string) => s.trim().replace(/^"/, "").replace(/"$/, "");
 /** Show the app's internal names the way the user typed them. */
 const fixNames = (tex: string) => tex.replace(/\\mathrm\{qans\}|\bqans\b/g, "\\mathrm{ans}").replace(/\btlog\b/g, "log").replace(/\btmod\b/g, "mod").replace(/\bq(nDeriv|arcLen|simult)\b/g, "$1");
@@ -66,7 +76,7 @@ export async function calculate(entry: string, settings: CalcSettings, forceAppr
     const q = await giacRaw(`latex(quote(${code}))`);
     // Giac's LaTeX drops the brackets of lists inside calls, so show those as typed
     if (!q.startsWith("GIAC_ERROR") && !/\[/.test(code)) inputLatex = fixNames(unquote(q));
-    else inputLatex = `\\texttt{${texText(entry)}}`;
+    else inputLatex = `\\text{${texText(entry)}}`;
   } catch {
     /* keep plain text */
   }
@@ -102,9 +112,9 @@ export async function calculate(entry: string, settings: CalcSettings, forceAppr
   if (wantApprox && free.length === 0) {
     const approx = unquote(await giacRaw(`string(evalf(qres,${settings.digits}))`));
     const tex = await latexOf(`evalf(qres,${settings.digits})`);
-    return { ok: true, inputLatex, outputLatex: tidyFloatLatex(tex), text: approx };
+    return { ok: true, inputLatex, outputLatex: listBraces(tidyFloatLatex(tex), approx), text: approx };
   }
-  return { ok: true, inputLatex, outputLatex: await latexOf("qres"), text: exactText };
+  return { ok: true, inputLatex, outputLatex: listBraces(await latexOf("qres"), exactText), text: exactText };
 }
 
 /** User-defined variable and function names, for the var key. */

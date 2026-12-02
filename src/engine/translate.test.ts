@@ -9,6 +9,7 @@ describe("toGiac", () => {
     expect(toGiac("log(100)")).toBe("tlog(100)");
     expect(toGiac("ans+1")).toBe("qans+1");
     expect(toGiac("3ᴇ2")).toBe("3e2");
+    expect(toGiac("{1,2}*2")).toBe("[1,2]*2");
   });
   it("handles Define and DelVar", () => {
     expect(toGiac("Define f(x)=x^2+1")).toBe("f(x):=x^2+1");

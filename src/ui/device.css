@@ -75,13 +75,17 @@ button { font: inherit; }
 .calc-in, .calc-out { padding: 1px 4px; border-radius: 3px; min-height: 20px; }
 .calc-out { text-align: right; }
 .calc-in.sel, .calc-out.sel { background: #c9dbf7; box-shadow: inset 0 0 0 1px #6f93cc; }
-.calc .katex { font-size: 1.02em; }
-.calc-entry { min-height: 24px; padding: 4px 4px; margin-top: 2px; font-family: "SF Mono", Menlo, monospace; font-size: 14px; white-space: pre; border: 1px solid #c8d3e3; border-radius: 3px; background: #fbfcfe; }
+/* the handheld draws maths in its own plain sans font, upright, not in a serif TeX font */
+.calc .katex { font-size: 1.08em; }
+.calc .katex :is(.mord, .mbin, .mrel, .mopen, .mclose, .mpunct, .mop, .mathnormal, .mathrm, .text, .mtight):not(.delimsizing):not(.op-symbol) {
+  font-family: -apple-system, BlinkMacSystemFont, "Helvetica Neue", Arial, sans-serif; font-style: normal;
+}
+.calc-entry { min-height: 24px; padding: 3px 5px; margin-top: 2px; font-size: 15px; white-space: pre; border: 1px solid #c8d3e3; border-radius: 2px; background: #fff; }
 .caret { display: inline-block; width: 1.5px; height: 16px; background: #000; vertical-align: -3px; animation: blink 1s steps(1) infinite; }
 .caret.busy { animation: none; opacity: .3; }
 .spinner { float: right; color: #678; }
 @keyframes blink { 50% { opacity: 0; } }
-.plain { font-family: "SF Mono", Menlo, monospace; }
+.plain { }
 
 .placeholder { position: absolute; inset: 0; display: flex; flex-direction: column; align-items: center; justify-content: center; color: #456; background: #f4f7fb; }
 .placeholder p { margin: 8px 0 0; font-weight: 700; }
