@@ -1,0 +1,12 @@
+.data { position: absolute; inset: 0; background: #fff; }
+.data svg { display: block; }
+.d-axis line { stroke: #333; stroke-width: 1; }
+.d-axis text, .d-small { font-size: 10px; fill: #333; }
+.d-msg { font-size: 13px; fill: #445; }
+.d-varlabel { font-size: 11px; fill: #2b4b88; }
+.d-pt { fill: #6a3fb0; stroke: #3d1f75; stroke-width: 0.8; }
+.d-bar { fill: #b79be3; stroke: #4c2b85; stroke-width: 1; }
+.d-box { stroke: #4c2b85; stroke-width: 1.5; }
+.d-boxfill { fill: #e5dbf6; stroke: #4c2b85; stroke-width: 1.5; }
+.d-reg { stroke: #c8281e; stroke-width: 1.5; }
+.d-reglabel { font-size: 10.5px; fill: #c8281e; }

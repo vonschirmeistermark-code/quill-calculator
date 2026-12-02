@@ -4,6 +4,7 @@ import { uid } from "../state/model";
 import { calculatorApp } from "./calculator";
 import { graphsApp } from "./graphs";
 import { listsApp } from "./lists";
+import { dataApp } from "./data";
 import { placeholderApp } from "./placeholder";
 
 /** Every app the shell knows. To add one, write an AppModule and list it here. */
@@ -12,7 +13,7 @@ export const APP_MODULES: Record<AppId, AppModule<any>> = {
   graphs: graphsApp,
   geometry: placeholderApp("geometry", "Geometry"),
   lists: listsApp,
-  data: placeholderApp("data", "Data & Statistics"),
+  data: dataApp,
   notes: placeholderApp("notes", "Notes"),
   python: placeholderApp("python", "Python"),
 };
