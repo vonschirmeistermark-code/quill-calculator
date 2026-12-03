@@ -5,6 +5,9 @@ name: Build Mac app
 on:
   workflow_dispatch:
 
+permissions:
+  contents: write
+
 jobs:
   build:
     runs-on: macos-latest
@@ -26,3 +29,11 @@ jobs:
           path: |
             src-tauri/target/universal-apple-darwin/release/bundle/dmg/*.dmg
           if-no-files-found: error
+      # Put the dmg on the "latest" release, replacing the previous one.
+      - name: Publish to the latest release
+        env:
+          GH_TOKEN: ${{ github.token }}
+        run: |
+          gh release view latest >/dev/null 2>&1 || gh release create latest --title "Quill for Mac (latest)" --notes "Latest Mac build. Unsigned: right-click Quill and choose Open the first time."
+          gh release upload latest src-tauri/target/universal-apple-darwin/release/bundle/dmg/*.dmg --clobber
+          gh release edit latest --notes "Latest Mac build from ${GITHUB_SHA::7}. Unsigned: after dragging Quill to Applications, right-click it and choose Open (or System Settings > Privacy & Security > Open Anyway)."

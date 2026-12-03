@@ -1,0 +1,29 @@
+name: Publish a Mac build to the latest release
+
+# Copies the dmg from an earlier "Build Mac app" run onto the "latest" release,
+# without building again. Runs on Linux, so it costs few Actions minutes.
+on:
+  workflow_dispatch:
+    inputs:
+      run_id:
+        description: "Build Mac app run ID"
+        required: true
+
+permissions:
+  contents: write
+  actions: read
+
+jobs:
+  publish:
+    runs-on: ubuntu-latest
+    steps:
+      - uses: actions/checkout@v4
+      - name: Download and publish
+        env:
+          GH_TOKEN: ${{ github.token }}
+        run: |
+          gh run download "${{ inputs.run_id }}" -n Quill-mac -D dmg
+          gh release view latest >/dev/null 2>&1 || gh release create latest --title "Quill for Mac (latest)" --notes "Latest Mac build."
+          gh release upload latest dmg/*.dmg --clobber
+          SHA=$(gh api "repos/${GITHUB_REPOSITORY}/actions/runs/${{ inputs.run_id }}" --jq .head_sha)
+          gh release edit latest --notes "Latest Mac build from ${SHA::7}. Unsigned: after dragging Quill to Applications, right-click it and choose Open (or System Settings > Privacy & Security > Open Anyway)."
