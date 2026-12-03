@@ -1,4 +1,4 @@
-import { StrictMode, useEffect, useState } from "react";
+import { StrictMode, useLayoutEffect, useRef, useState } from "react";
 import { createRoot } from "react-dom/client";
 import "katex/dist/katex.min.css";
 import "./ui/device.css";
@@ -27,28 +27,66 @@ installKeyboard();
 void migrateOldDocs();
 bootCalc().catch((e) => console.error("Engine failed to start", e));
 
-const DEVICE_W = 470;
-
 function Device() {
-  const { keypadVisible } = useAppState();
+  const { keypadVisible, big } = useAppState();
   const [scale, setScale] = useState(1);
-  const deviceH = keypadVisible ? 1000 : 380;
-  useEffect(() => {
-    const fit = () => setScale(Math.min(window.innerWidth / (DEVICE_W + 24), window.innerHeight / (deviceH + 24), 2.2));
+  const ref = useRef<HTMLDivElement>(null);
+  useLayoutEffect(() => {
+    const fit = () => {
+      const el = ref.current;
+      if (!el) return;
+      // offsetWidth/Height are the unscaled size, so this fits any layout
+      const w = el.offsetWidth + 24;
+      const h = el.offsetHeight + 24;
+      setScale(Math.min((window.innerWidth - 112) / w, window.innerHeight / h, 2.2));
+    };
     fit();
     window.addEventListener("resize", fit);
     return () => window.removeEventListener("resize", fit);
-  }, [deviceH]);
+  }, [keypadVisible, big]);
   return (
     <div className="stage">
-      <div className={"device" + (keypadVisible ? "" : " no-keypad")} style={{ transform: `scale(${scale})` }}>
+      <div
+        ref={ref}
+        className={"device" + (keypadVisible ? "" : " no-keypad") + (big ? " big" : "")}
+        style={{ transform: `scale(${scale})` }}
+      >
         <div className="face-top">
-          <div className="brand">Quill</div>
-          <div className="bezel">
-            <Screen />
+          <div className="screen-col">
+            <div className="brand">Quill</div>
+            <div className="bezel">
+              <Screen />
+            </div>
           </div>
           {keypadVisible && <Keypad />}
         </div>
+      </div>
+      <div className="side-rail">
+        <button
+          className={"side-btn" + (big ? " on" : "")}
+          onClick={() => setState((s) => ({ ...s, big: !s.big }))}
+          title="Bigger screen (⌘B)"
+        >
+          <svg width="18" height="18" viewBox="0 0 18 18" aria-hidden>
+            {big ? (
+              <path d="M7 2v5H2M11 2v5h5M7 16v-5H2M11 16v-5h5" fill="none" stroke="currentColor" strokeWidth="1.8" />
+            ) : (
+              <path d="M2 7V2h5M16 7V2h-5M2 11v5h5M16 11v5h-5" fill="none" stroke="currentColor" strokeWidth="1.8" />
+            )}
+          </svg>
+          <span>{big ? "Normal" : "Big screen"}</span>
+        </button>
+        <button
+          className={"side-btn" + (keypadVisible ? "" : " on")}
+          onClick={() => setState((s) => ({ ...s, keypadVisible: !s.keypadVisible }))}
+          title="Show or hide the keypad"
+        >
+          <svg width="18" height="18" viewBox="0 0 18 18" aria-hidden>
+            <rect x="2" y="3" width="14" height="12" rx="2" fill="none" stroke="currentColor" strokeWidth="1.6" />
+            <path d="M5 7h2M8 7h2M11 7h2M5 10h2M8 10h2M11 10h2" stroke="currentColor" strokeWidth="1.6" />
+          </svg>
+          <span>{keypadVisible ? "Hide keys" : "Show keys"}</span>
+        </button>
       </div>
     </div>
   );

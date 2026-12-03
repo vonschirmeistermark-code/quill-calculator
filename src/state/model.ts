@@ -103,6 +103,16 @@ export type AppState = {
   settings: CalcSettings;
   keypadVisible: boolean;
   busy: boolean;
+  /** ctrl+home: screen off until any key. */
+  off: boolean;
+  /** Screen contrast step, −4…4 (ctrl × / ctrl ÷). */
+  contrast: number;
+  /** Bigger screen layout, chosen with the button beside the device. */
+  big: boolean;
+  /** Touchpad pointer, in screen pixels. */
+  pointer: { x: number; y: number; on: boolean };
+  /** Short message shown at the bottom of the screen. */
+  toast: string | null;
 };
 
 let n = 0;

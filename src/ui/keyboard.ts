@@ -40,6 +40,7 @@ const CMD: Record<string, string> = {
   e: "ins:ᴇ",
   enter: "approx",
   backspace: "clear",
+  b: "big",
   "/": "help",
   "?": "help",
 };
@@ -72,14 +73,28 @@ Arrows: move    ⌥← ⌥→ or ⌘← ⌘→: previous / next page
 ⌘S save   ⌘O open   ⌘N new   ⌘I insert page   ⌘↑ page sorter
 ⌘Z undo   ⌘⇧Z or ⌘Y redo
 Mac symbols work: ⌥P π, ⌥V √, ⌥, ≤, ⌥. ≥, ⌥= ≠, ⌥5 ∞\n⌥ + other keys: that key's red ctrl function, e.g. ⌥^ is ⁿ√, ⌥2 is √, ⌥( is [ ], ⌥- is ans, ⌥L is sto→
-Shift+letter: capital letter`;
+Shift+letter: capital letter
+⌥T hint   ⌥M context menu   ⌥H screen off   ⌥K symbols   ⌥J :=
+⌘B bigger screen   ⌘⇧C copy a picture of the screen`;
 
 function showHelp() {
   showDialog({ kind: "error", title: "Keyboard shortcuts", message: KEYBOARD_HELP });
 }
 
 export function installKeyboard() {
-  window.addEventListener("keydown", (e) => {
+  // Capture phase, so our keys reach the app before the maths field handles them itself.
+  window.addEventListener(
+    "keydown",
+    (e) => {
+      handleKey(e);
+      if (e.defaultPrevented) e.stopPropagation();
+    },
+    true,
+  );
+}
+
+function handleKey(e: KeyboardEvent) {
+  {
     if (e.isComposing) return;
     const cmd = e.metaKey || e.ctrlKey;
     const k = e.key.toLowerCase();
@@ -89,6 +104,7 @@ export function installKeyboard() {
     if (cmd) {
       let id: string | null = CMD[k] ?? null;
       if (k === "z") id = e.shiftKey ? "redo" : "undo";
+      if (k === "c" && e.shiftKey) id = "capture";
       if (e.key === "ArrowLeft") id = "pageprev";
       if (e.key === "ArrowRight") id = "pagenext";
       if (e.key === "ArrowUp") id = "sorter";
@@ -111,6 +127,9 @@ export function installKeyboard() {
       if (ch === "-") return press("neg", { ctrl: true, shift: false }); // ⌥- = ans
       if (ch === "l") return press("var", { ctrl: true, shift: false }); // ⌥L = sto→
       if (ch === "2") return press("ins:^2", { ctrl: true, shift: false }); // ⌥2 = √
+      // ⌥ + a ⌘ letter = that key's ctrl function: ⌥T hint, ⌥M context menu, ⌥H off, ⌥J :=, ⌥K symbols, ⌥D +page
+      const viaCmd = ch && { t: "trig", m: "menu", h: "home", j: "templates", k: "catalog", d: "doc", p: "pad" }[ch];
+      if (viaCmd) return press(viaCmd, { ctrl: true, shift: false });
       if (ch) return press("ins:" + ch, { ctrl: true, shift: false });
       return;
     }
@@ -127,5 +146,5 @@ export function installKeyboard() {
       e.preventDefault();
       return press("ins:" + (CHAR[e.key] ?? e.key), { ctrl: false, shift: false });
     }
-  });
+  }
 }

@@ -27,6 +27,7 @@ import {
 } from "./documents";
 import { browse, browseKey } from "./browse";
 import { getScratchVars } from "./vars";
+import { captureScreen, changeContrast, hidePointer, hintText, pointerClick, screenOff, wake } from "./extras";
 
 /** Apps with their own undo (e.g. text entry) can claim ctrl+esc; others get document undo. */
 function appHandlesUndo(s: AppState): boolean {
@@ -279,6 +280,12 @@ export type KeyId = string;
 /** Keys that latch: ctrl and shift act on the next key press. */
 export function press(raw: KeyId, mods?: { ctrl?: boolean; shift?: boolean }) {
   let s = getState();
+  if (s.off) return wake(); // any key turns the screen back on
+  // The touchpad pointer: the centre click clicks under it; other keys put it away.
+  if (s.pointer.on) {
+    if (raw === "click") return pointerClick();
+    if (raw !== "ctrl" && raw !== "shift") hidePointer();
+  }
   if (raw === "ctrl") return setState((st) => ({ ...st, mods: { ...st.mods, ctrl: !st.mods.ctrl } }));
   if (raw === "shift") return setState((st) => ({ ...st, mods: { ...st.mods, shift: !st.mods.shift } }));
   const ctrl = mods?.ctrl ?? s.mods.ctrl;
@@ -296,8 +303,19 @@ export function press(raw: KeyId, mods?: { ctrl?: boolean; shift?: boolean }) {
   if (key.startsWith("ins:") && key.length === 5 && /[a-z]/.test(key[4]) && (shift || s.mods.caps))
     key = "ins:" + key[4].toUpperCase();
 
+  // device functions that work on every screen
+  if (key === "off") return screenOff();
+  if (key === "big") return setState((st) => ({ ...st, big: !st.big }));
+  if (key === "contrast+") return changeContrast(1);
+  if (key === "contrast-") return changeContrast(-1);
+  if (key === "capture") return void captureScreen();
+  if (key === "hint") {
+    const page = s.view === "doc" || s.view === "scratch" ? currentPage(s) : null;
+    return showDialog({ kind: "error", title: "Hint", message: hintText(page?.app ?? null) });
+  }
+
   if (s.dialog) return dialogKeyPress(key);
-  if (s.menu) return menuKeyPress(key);
+  if (s.menu) return menuKeyPress(key === "context" ? "menu" : key);
 
   // keys that work everywhere
   if (key === "home") return s.view === "home" ? undefined : goHome();
@@ -318,13 +336,54 @@ export function press(raw: KeyId, mods?: { ctrl?: boolean; shift?: boolean }) {
   if (s.view === "browse") return browseKey(key);
   if (s.view === "sorter") return sorterKey(key);
 
-  if (key === "menu") {
+  if (key === "menu" || key === "context") {
     const m = appMenu();
     if (m) openMenu(m);
     return;
   }
   const page = currentPage(s);
-  if (page) APP_MODULES[page.app].onKey(key, page);
+  if (!page) return;
+  // relations and symbols palettes for apps that don't have their own
+  if ((key === "relations" || key === "symbols") && page.app !== "calculator") {
+    const list = key === "relations" ? RELATIONS : SYMBOLS;
+    return openMenu(list.map((r) => ({ label: r, run: () => press("ins:" + r) })));
+  }
+  APP_MODULES[page.app].onKey(key, page);
+}
+
+export const RELATIONS = ["≠", "≥", ">", "≤", "<", "="];
+export const SYMBOLS = ["∞", "°", "π", "→", "≈", "!", "%", "|", "θ", "√("];
+
+/** A mouse click on a menu row: like moving to it and pressing enter. */
+export function clickMenuRow(depth: number, index: number) {
+  const s = getState();
+  if (!s.menu || !s.menu[depth]) return;
+  const menu = s.menu.slice(0, depth + 1);
+  menu[depth] = { ...menu[depth], sel: index };
+  setState((st) => ({ ...st, menu }));
+  chooseMenuItem(index);
+}
+
+/** A mouse click on a dialog button: 0 is OK/Yes, 1 is Cancel/No. */
+export function clickDialogButton(i: number) {
+  const d = getState().dialog;
+  if (!d) return;
+  if (d.kind === "confirm") {
+    showDialog({ ...d, sel: i });
+    return press("enter");
+  }
+  press(i === 0 ? "enter" : "esc");
+}
+
+/** A mouse click on a dialog's field. */
+export function clickDialogField(i: number) {
+  const d = getState().dialog;
+  if (d && (d.kind === "form" || d.kind === "settings")) showDialog({ ...d, field: i });
+}
+
+/** A mouse click on a Scratchpad tab. */
+export function clickScratchTab(i: number) {
+  setState((s) => ({ ...s, scratch: { ...s.scratch, current: i }, menu: null }));
 }
 
 /** What each key does with ctrl held. */
@@ -352,8 +411,8 @@ export const CTRL_MAP: Record<string, KeyId> = {
   catalog: "symbols",
   "ins:.": "capture",
   trig: "hint",
-  "ins:·": "contrast",
-  "ins:/": "contrast",
+  "ins:·": "contrast+",
+  "ins:/": "contrast-",
 };
 
 // ---- Home ------------------------------------------------------------------

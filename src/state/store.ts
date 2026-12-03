@@ -14,7 +14,7 @@ function load<T>(key: string, fallback: T): T {
   }
 }
 
-const saved = load(LS_SETTINGS, { ...DEFAULT_SETTINGS, keypad: true });
+const saved = { ...DEFAULT_SETTINGS, keypad: true, contrast: 0, big: false, ...load(LS_SETTINGS, {}) };
 
 let state: AppState = {
   view: "home",
@@ -32,6 +32,11 @@ let state: AppState = {
   settings: { angle: saved.angle, digits: saved.digits, mode: saved.mode, cas: saved.cas },
   keypadVisible: saved.keypad,
   busy: false,
+  off: false,
+  contrast: saved.contrast,
+  big: saved.big,
+  pointer: { x: 200, y: 150, on: false },
+  toast: null,
 };
 
 const listeners = new Set<() => void>();
@@ -43,8 +48,16 @@ export function setState(fn: (s: AppState) => AppState) {
   state = fn(state);
   if (state === prev) return;
   if (state.scratch !== prev.scratch) localStorage.setItem(LS_SCRATCH, JSON.stringify(state.scratch));
-  if (state.settings !== prev.settings || state.keypadVisible !== prev.keypadVisible)
-    localStorage.setItem(LS_SETTINGS, JSON.stringify({ ...state.settings, keypad: state.keypadVisible }));
+  if (
+    state.settings !== prev.settings ||
+    state.keypadVisible !== prev.keypadVisible ||
+    state.contrast !== prev.contrast ||
+    state.big !== prev.big
+  )
+    localStorage.setItem(
+      LS_SETTINGS,
+      JSON.stringify({ ...state.settings, keypad: state.keypadVisible, contrast: state.contrast, big: state.big }),
+    );
   listeners.forEach((l) => l());
 }
 

@@ -16,7 +16,7 @@ html, body, #root { margin: 0; height: 100%; }
 body { background: radial-gradient(circle at 50% 30%, #3a3a40, #1b1b1f); overflow: hidden; user-select: none; -webkit-user-select: none; }
 button { font: inherit; }
 
-.stage { height: 100%; display: flex; align-items: center; justify-content: center; }
+.stage { height: 100%; padding-right: 56px; padding-left: 56px; display: flex; align-items: center; justify-content: center; }
 .device {
   width: 470px; flex: none; transform-origin: center center;
   background: linear-gradient(90deg, #e0452c 0 6px, #141414 6px 14px, transparent 14px calc(100% - 14px), #141414 calc(100% - 14px) calc(100% - 6px), #e0452c calc(100% - 6px));
@@ -69,7 +69,8 @@ button { font: inherit; }
 
 /* calculator */
 .calc { position: absolute; inset: 0; overflow-y: auto; padding: 2px 6px 6px; scrollbar-width: thin; }
-.calc-item { border-bottom: 1px solid #dfe5ee; padding: 3px 0; display: flex; flex-wrap: wrap; align-items: center; justify-content: space-between; column-gap: 12px; }
+.calc-item { padding: 3px 0; margin: 0 -6px; padding-inline: 6px; display: flex; flex-wrap: wrap; align-items: center; justify-content: space-between; column-gap: 12px; }
+.calc-item:nth-child(even) { background: #eceef1; }
 .calc-in { max-width: 100%; overflow-x: auto; }
 .calc-out { margin-left: auto; max-width: 100%; overflow-x: auto; }
 .calc-in, .calc-out { padding: 1px 4px; border-radius: 3px; min-height: 20px; }
@@ -119,7 +120,7 @@ button { font: inherit; }
 /* ---------- keypad ---------- */
 .keypad { margin-top: 10px; }
 .key { width: 100%; height: 30px; border-radius: 7px; border: 1px solid var(--key-edge); background: linear-gradient(#fff, #ecebe8); color: var(--key-text); font-weight: 600; font-size: 14px; box-shadow: 0 2px 0 #b9b4aa, 0 3px 4px rgba(0,0,0,.12); cursor: pointer; display: flex; align-items: center; justify-content: center; padding: 0; }
-.key:active, .half:active, .tp:active { transform: translateY(1px); box-shadow: 0 1px 0 #b9b4aa; }
+.key:active, .half:active, .tp.click:active { transform: translateY(1px); box-shadow: 0 1px 0 #b9b4aa; }
 .key.dark { background: linear-gradient(#45454b, #26262a); color: #fff; border-color: #1a1a1d; box-shadow: 0 2px 0 #0e0e10, 0 3px 4px rgba(0,0,0,.2); font-size: 17px; }
 .key.red { background: linear-gradient(#dc3b2f, #b3211a); color: #fff; border-color: #8d1913; box-shadow: 0 2px 0 #7a140f; }
 .key.latched { outline: 2px solid #ffb000; }
@@ -131,7 +132,8 @@ button { font: inherit; }
 .navcol { display: flex; flex-direction: column; gap: 4px; }
 .touchpad-wrap { position: relative; height: 150px; display: flex; align-items: center; justify-content: center; }
 .touchpad { position: relative; width: 168px; height: 128px; border-radius: 22px; background: linear-gradient(#f7f7f5, #e6e4df); border: 3px solid #8f8c86; box-shadow: inset 0 1px 3px rgba(0,0,0,.15); }
-.tp { position: absolute; border: none; background: transparent; color: #333; font-size: 11px; cursor: pointer; }
+.tp { position: absolute; border: none; background: transparent; color: #333; font-size: 11px; cursor: pointer; display: flex; align-items: center; justify-content: center; }
+.touchpad { touch-action: none; }
 .tp.up { top: 0; left: 30%; width: 40%; height: 30%; }
 .tp.down { bottom: 0; left: 30%; width: 40%; height: 30%; }
 .tp.left { left: 0; top: 25%; width: 28%; height: 50%; }
@@ -191,3 +193,27 @@ button { font: inherit; }
 .sorter-tile.grab { box-shadow: 0 3px 8px rgba(0,0,0,.4); transform: translateY(-2px); background: #fff9e0; }
 .sorter-empty { font-size: 11px; color: #789; padding: 6px; }
 .sorter-hint { font-size: 10.5px; color: #567; text-align: center; margin-top: 6px; }
+
+.calc-field { flex: 1; min-width: 0; }
+.calc-entry { display: flex; align-items: center; }
+.calc-field math-field { display: block; width: 100%; border: none; outline: none; background: transparent; font-size: 17px; --caret-color: #000; --selection-background-color: #c9dbf7; --contains-highlight-background-color: transparent; --placeholder-color: #888; }
+.calc-field math-field::part(virtual-keyboard-toggle), .calc-field math-field::part(menu-toggle) { display: none; }
+.calc .katex .frac-line { border-bottom-width: 1.5px !important; }
+
+/* ---------- touchpad pointer, toast, screen off ---------- */
+.menu-shade { position: absolute; inset: 0; z-index: 9; }
+.tp-pointer { position: absolute; z-index: 60; pointer-events: none; margin: -1px 0 0 -1px; filter: drop-shadow(0 1px 1px rgba(0,0,0,.4)); }
+.screen-toast { position: absolute; left: 50%; bottom: 10px; transform: translateX(-50%); z-index: 70; background: rgba(30,30,34,.88); color: #fff; font-size: 12px; padding: 4px 10px; border-radius: 10px; white-space: nowrap; pointer-events: none; }
+.screen-off { position: absolute; inset: 0; z-index: 80; background: #000; }
+.home-icon, .pad-tab, .pad-bar .close, .menu-row, .dlg-btn, .calc-in, .calc-out, .home-item { cursor: default; }
+
+/* ---------- bigger screen (side toggle) ---------- */
+.side-rail { position: fixed; right: 8px; top: 50%; transform: translateY(-50%); display: flex; flex-direction: column; gap: 8px; z-index: 5; }
+.side-btn { width: 44px; padding: 7px 0 5px; border-radius: 10px; border: 1px solid rgba(255,255,255,.18); background: rgba(255,255,255,.08); color: #d8d8de; display: flex; flex-direction: column; align-items: center; gap: 3px; cursor: pointer; }
+.side-btn span { font-size: 8.5px; line-height: 1.1; text-align: center; }
+.side-btn:hover { background: rgba(255,255,255,.16); }
+.side-btn.on { background: #c8281e; border-color: #e0452c; color: #fff; }
+.device.big { width: auto; background: #141414; padding: 0 10px; border-radius: 26px; }
+.device.big .face-top { display: flex; align-items: center; gap: 22px; background: #ece9e2; border-radius: 18px; padding: 14px 22px 18px; }
+.device.big .bezel { zoom: 1.75; }
+.device.big .keypad { width: 406px; margin-top: 0; flex: none; }

@@ -16,7 +16,9 @@
     "@basthon/xcas-wasm": "^0.1.5",
     "@tauri-apps/api": "^2.13.0",
     "@tauri-apps/plugin-fs": "^2.8.0",
+    "html-to-image": "^1.11.13",
     "katex": "^0.19.1",
+    "mathlive": "^0.111.4",
     "react": "^19.3.1",
     "react-dom": "^19.3.1"
   },

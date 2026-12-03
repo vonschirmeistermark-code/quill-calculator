@@ -22,15 +22,16 @@ const SYMBOLS: [RegExp, string][] = [
   [/\bnDeriv\(/g, "qnDeriv("],
   [/\barcLen\(/g, "qarcLen("],
   [/\bsimult\(/g, "qsimult("],
+  [/\broot\(/g, "surd("], // root(x,n) is the nth root, like the handheld
 ];
 
 export function toGiac(input: string): string {
   let s = input.trim();
   // Define f(x)=expr  ->  f(x):=expr
-  const def = s.match(/^Define\s+(.+?)\s*=\s*(.+)$/i);
+  const def = s.match(/^Define\s*(.+?)\s*=\s*(.+)$/i);
   if (def) s = `${def[1]}:=${def[2]}`;
   // DelVar a,b  ->  purge(a,b)
-  const del = s.match(/^DelVar\s+(.+)$/i);
+  const del = s.match(/^DelVar\s*(.+)$/i);
   if (del) s = `purge(${del[1]})`;
   for (const [re, rep] of SYMBOLS) s = s.replace(re, rep);
   // close any brackets left open, as the handheld does

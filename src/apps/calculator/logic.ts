@@ -2,6 +2,9 @@ import { clearAtoZInProblem as clearAtoZ, evalInProblem as calculate, problemVar
 import { type CalcState, type MenuItem, uid } from "../../state/model";
 import { currentPage, getState, setState, updatePageState } from "../../state/store";
 import { openMenu, showDialog, showError } from "../../state/actions";
+import { latexToLinear } from "../../engine/latex";
+import { command, focusField, getValue, insertLatex, moveVertical, setValue, typeText } from "./field";
+import { templateToLatex } from "./templates";
 
 function calc(): CalcState | null {
   const p = currentPage();
@@ -12,30 +15,41 @@ function setCalc(fn: (c: CalcState) => CalcState) {
   if (calc()) updatePageState(fn);
 }
 
-/** Put text at the cursor. Text ending in "(" or "()" leaves the cursor inside. */
+const SYMBOL_LATEX: Record<string, string> = {
+  "·": "\\cdot ",
+  "π": "\\pi ",
+  "→": "\\to ",
+  "ᴇ": "\\mathrm{E}",
+  "≤": "\\le ",
+  "≥": "\\ge ",
+  "≠": "\\ne ",
+  "∞": "\\infty ",
+  "°": "\\degree ",
+  "{": "\\left\\lbrace #?\\right\\rbrace ",
+  "[": "\\left[#?\\right]",
+};
+
+/** Type at the caret of the 2D entry line. */
 export function insertText(text: string) {
-  setCalc((c) => {
-    const entry = c.entry.slice(0, c.cursor) + text + c.entry.slice(c.cursor);
-    return { ...c, entry, cursor: c.cursor + text.length, sel: null };
-  });
+  setCalc((c) => (c.sel === null ? c : { ...c, sel: null }));
+  if (SYMBOL_LATEX[text]) return insertLatex(SYMBOL_LATEX[text]);
+  if (text.length === 1 || text === ":=") return typeText(text);
+  if (/\($/.test(text) || text.includes("^")) return insertLatex(templateToLatex(text));
+  return typeText(text);
 }
 
-/** Insert a template such as "nCr(□,□)": the cursor goes to the first box. */
+/** Insert a template such as "nCr(□,□)" as 2D boxes; the caret goes to the first box. */
 export function insertTemplate(t: string) {
-  const first = t.indexOf("□");
-  const clean = t.replace(/□/g, "");
-  if (first < 0) return insertText(t);
-  setCalc((c) => {
-    const entry = c.entry.slice(0, c.cursor) + clean + c.entry.slice(c.cursor);
-    return { ...c, entry, cursor: c.cursor + first, sel: null };
-  });
+  setCalc((c) => (c.sel === null ? c : { ...c, sel: null }));
+  insertLatex(templateToLatex(t));
 }
 
 async function run(forceApprox: boolean) {
   const c = calc();
   const s = getState();
   if (!c || s.busy) return;
-  const input = c.entry.trim();
+  const latex = getValue().trim();
+  const input = latexToLinear(latex).trim();
   if (!input) return;
   setState((st) => ({ ...st, busy: true }));
   try {
@@ -47,11 +61,12 @@ async function run(forceApprox: boolean) {
     }
     setCalc((cc) => ({
       ...cc,
-      history: [...cc.history, { id: uid(), input, inputLatex: r.inputLatex, outputLatex: r.outputLatex, text: r.text }],
+      history: [...cc.history, { id: uid(), input, inputLatex: latex.replace(/\\placeholder\{\}/g, ""), outputLatex: r.outputLatex, text: r.text }],
       entry: "",
       cursor: 0,
       sel: null,
     }));
+    setValue("");
   } catch (e) {
     showError(String(e));
   } finally {
@@ -65,24 +80,30 @@ export function calcKey(key: string) {
   if (key.startsWith("ins:")) return insertText(key.slice(4));
   switch (key) {
     case "enter":
+    case "click":
       if (c.sel !== null) {
         const item = c.history[c.sel >> 1];
-        const text = c.sel % 2 === 0 ? item.input : (item.text ?? "");
-        return setCalc((cc) => ({ ...cc, sel: null })), insertText(text);
+        setCalc((cc) => ({ ...cc, sel: null }));
+        return insertLatex(c.sel % 2 === 0 ? item.inputLatex : (item.outputLatex ?? item.text ?? ""));
       }
+      if (key === "click") return focusField();
       return void run(false);
     case "approx":
       return void run(true);
     case "left":
-      return setCalc((cc) => ({ ...cc, cursor: Math.max(0, cc.cursor - 1), sel: null }));
+      if (c.sel !== null) return setCalc((cc) => ({ ...cc, sel: null }));
+      return void command("moveToPreviousChar");
     case "right":
-      return setCalc((cc) => ({ ...cc, cursor: Math.min(cc.entry.length, cc.cursor + 1), sel: null }));
+      if (c.sel !== null) return setCalc((cc) => ({ ...cc, sel: null }));
+      return void command("moveToNextChar");
     case "up": {
+      if (c.sel === null && moveVertical("up")) return;
       const max = c.history.length * 2 - 1;
       if (max < 0) return;
       return setCalc((cc) => ({ ...cc, sel: cc.sel === null ? max : Math.max(0, cc.sel - 1) }));
     }
     case "down":
+      if (c.sel === null) return void moveVertical("down");
       return setCalc((cc) => ({
         ...cc,
         sel: cc.sel === null || cc.sel >= cc.history.length * 2 - 1 ? null : cc.sel + 1,
@@ -91,13 +112,19 @@ export function calcKey(key: string) {
       return setCalc((cc) => ({ ...cc, sel: null }));
     case "del":
       if (c.sel !== null) return;
-      return setCalc((cc) =>
-        cc.cursor === 0
-          ? cc
-          : { ...cc, entry: cc.entry.slice(0, cc.cursor - 1) + cc.entry.slice(cc.cursor), cursor: cc.cursor - 1 },
-      );
+      return void command("deleteBackward");
     case "clear":
-      return setCalc((cc) => ({ ...cc, entry: "", cursor: 0, sel: null }));
+      setCalc((cc) => ({ ...cc, sel: null }));
+      return setValue("");
+    case "undo":
+      if (getValue() === "" && c.history.length) {
+        const last = c.history[c.history.length - 1];
+        setCalc((cc) => ({ ...cc, history: cc.history.slice(0, -1), sel: null }));
+        return setValue(last.inputLatex);
+      }
+      return void command("undo");
+    case "redo":
+      return void command("redo");
     case "trig":
       return openMenu(trigMenu());
     case "templates":

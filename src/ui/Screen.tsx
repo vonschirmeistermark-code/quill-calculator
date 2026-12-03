@@ -1,6 +1,17 @@
 import { APP_MODULES } from "../apps/registry";
 import { APPS } from "../state/model";
-import { DIGIT_CHOICES, HOME_ICONS, menuKey, press } from "../state/actions";
+import {
+  DIGIT_CHOICES,
+  HOME_ICONS,
+  clickDialogButton,
+  clickDialogField,
+  clickMenuRow,
+  clickScratchTab,
+  goHome,
+  menuKey,
+  press,
+} from "../state/actions";
+import { setState } from "../state/store";
 import { currentPage, useAppState } from "../state/store";
 import { Browse, DocTitleBar, PageSorter, StatusRight, docTitle } from "./Documents";
 import { AppIcon, Battery, HomeIcon, MenuGlyph } from "./Icons";
@@ -42,7 +53,14 @@ function Home() {
       </div>
       <div className="home-icons">
         {HOME_ICONS.map((id) => (
-          <div key={id} className={"home-icon" + (sel === id ? " sel" : "")}>
+          <div
+            key={id}
+            className={"home-icon" + (sel === id ? " sel" : "")}
+            onPointerDown={() => {
+              setState((st) => ({ ...st, homeSel: id }));
+              press("enter");
+            }}
+          >
             <AppIcon app={id.slice(4)} size={34} />
           </div>
         ))}
@@ -66,13 +84,13 @@ function TitleBar() {
   return (
     <div className="pad-bar">
       {s.scratch.pages.map((p, i) => (
-        <span key={p.id} className={"pad-tab" + (i === s.scratch.current ? " cur" : "")}>
+        <span key={p.id} className={"pad-tab" + (i === s.scratch.current ? " cur" : "")} onPointerDown={() => clickScratchTab(i)}>
           <AppIcon app={p.app} size={15} />
         </span>
       ))}
       <span className="pad-title">Scratchpad</span>
       <StatusRight />
-      <span className="close">✕</span>
+      <span className="close" onPointerDown={() => goHome()}>✕</span>
     </div>
   );
 }
@@ -94,6 +112,7 @@ function Menus() {
   if (!s.menu) return null;
   return (
     <>
+      <div className="menu-shade" onPointerDown={() => press("esc")} />
       {s.menu.map((level, depth) => (
         <div
           key={depth}
@@ -108,6 +127,10 @@ function Menus() {
             <div
               key={i}
               className={"menu-row" + (i === level.sel ? " sel" : "") + (it.disabled ? " disabled" : "")}
+              onPointerDown={(e) => {
+                e.stopPropagation();
+                clickMenuRow(depth, i);
+              }}
             >
               <span className="menu-icon">{depth === 0 || it.icon ? <MenuGlyph name={it.icon} /> : null}</span>
               <span className="menu-k">{menuKey(i)}</span>
@@ -128,7 +151,7 @@ function DialogBox() {
   const buttons = (labels: string[], sel: number) => (
     <div className="dlg-buttons">
       {labels.map((l, i) => (
-        <span key={l} className={"dlg-btn" + (i === sel ? " sel" : "")}>
+        <span key={l} className={"dlg-btn" + (i === sel ? " sel" : "")} onPointerDown={() => clickDialogButton(i)}>
           {l}
         </span>
       ))}
@@ -167,7 +190,7 @@ function DialogBox() {
         <div className="dlg-title">{d.title}</div>
         <div className="dlg-body settings">
           {d.fields.map((f, i) => (
-            <div key={f.label} className="set-row">
+            <div key={f.label} className="set-row" onPointerDown={() => clickDialogField(i)}>
               <span>{f.label}</span>
               <span className={"dlg-field" + (i === d.field ? " sel" : "")}>
                 {f.value}
@@ -193,7 +216,7 @@ function DialogBox() {
         <div className="dlg-title">Settings</div>
         <div className="dlg-body settings">
           {rows.map(([k, v], i) => (
-            <div key={k} className="set-row">
+            <div key={k} className="set-row" onPointerDown={() => clickDialogField(i)}>
               <span>{k}</span>
               <span className={"set-val" + (i === d.field ? " sel" : "")}>◂ {v} ▸</span>
             </div>
@@ -214,7 +237,7 @@ function DialogBox() {
 export function Screen() {
   const s = useAppState();
   return (
-    <div className="screen">
+    <div className="screen" style={s.contrast ? { filter: `contrast(${1 + s.contrast * 0.12}) brightness(${1 - s.contrast * 0.04})` } : undefined}>
       {s.view === "home" && <Home />}
       {s.view === "browse" && <Browse />}
       {s.view === "sorter" && s.doc && <PageSorter />}
@@ -226,6 +249,13 @@ export function Screen() {
       )}
       <Menus />
       <DialogBox />
+      {s.pointer.on && (
+        <svg className="tp-pointer" style={{ left: s.pointer.x, top: s.pointer.y }} width="14" height="20" viewBox="0 0 14 20" aria-hidden>
+          <path d="M1 1v15l4-4 3 7 2.5-1-3-7h5.5z" fill="#fff" stroke="#000" strokeWidth="1.2" strokeLinejoin="round" />
+        </svg>
+      )}
+      {s.toast && <div className="screen-toast">{s.toast}</div>}
+      {s.off && <div className="screen-off" onPointerDown={() => press("esc")} />}
     </div>
   );
 }
