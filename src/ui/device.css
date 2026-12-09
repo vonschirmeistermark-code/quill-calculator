@@ -217,3 +217,10 @@ button { font: inherit; }
 .device.big .face-top { display: flex; align-items: center; gap: 22px; background: #ece9e2; border-radius: 18px; padding: 14px 22px 18px; }
 .device.big .bezel { zoom: 1.75; }
 .device.big .keypad { width: 406px; margin-top: 0; flex: none; }
+
+/* ---------- embedded in another page (?embed) ---------- */
+.embed .stage { padding: 34px 0 0; }
+.embed .side-rail { top: 4px; right: 50%; transform: translateX(50%); flex-direction: row; gap: 6px; }
+.embed .side-btn { width: auto; flex-direction: row; gap: 5px; padding: 3px 9px; }
+.embed .side-btn svg { width: 14px; height: 14px; }
+.embed .side-btn span { font-size: 11px; }
