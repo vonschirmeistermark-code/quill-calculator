@@ -45,7 +45,7 @@ function listBraces(tex: string, text: string): string {
 
 const unquote = (s: string) => s.trim().replace(/^"/, "").replace(/"$/, "");
 /** Show the app's internal names the way the user typed them. */
-const fixNames = (tex: string) => tex.replace(/\\mathrm\{qans\}|\bqans\b/g, "\\mathrm{ans}").replace(/\btlog\b/g, "log").replace(/\btmod\b/g, "mod").replace(/\bq(nDeriv|arcLen|simult)\b/g, "$1");
+const fixNames = (tex: string) => tex.replace(/\\mathrm\{qans\}|\bqans\b/g, "\\mathrm{ans}").replace(/\btlog\b/g, "log").replace(/\btmod\b/g, "mod").replace(/\bq(nDeriv|arcLen|simult)\b/g, "$1").replace(/\bsum(Int|Prn)\b/g, "Σ$1");
 
 async function latexOf(expr: string): Promise<string> {
   return fixNames(unquote(await giacRaw(`latex(${expr})`)));

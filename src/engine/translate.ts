@@ -23,6 +23,8 @@ const SYMBOLS: [RegExp, string][] = [
   [/\barcLen\(/g, "qarcLen("],
   [/\bsimult\(/g, "qsimult("],
   [/\broot\(/g, "surd("], // root(x,n) is the nth root, like the handheld
+  [/ΣInt\(/g, "sumInt("],
+  [/ΣPrn\(/g, "sumPrn("],
 ];
 
 export function toGiac(input: string): string {
@@ -34,6 +36,9 @@ export function toGiac(input: string): string {
   const del = s.match(/^DelVar\s*(.+)$/i);
   if (del) s = `purge(${del[1]})`;
   for (const [re, rep] of SYMBOLS) s = s.replace(re, rep);
+  // optional arguments left out, as in amortTbl(12,60,10,5000,,,12,12)
+  while (/,\s*,/.test(s)) s = s.replace(/,\s*,/, ",undef,");
+  s = s.replace(/,\s*\)/g, ")");
   // close any brackets left open, as the handheld does
   let open = 0;
   for (const c of s) {

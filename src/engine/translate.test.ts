@@ -38,3 +38,11 @@ describe("tidyFloatLatex", () => {
     expect(tidyFloatLatex("1.2345e-05")).toBe("1.2345\\mathrm{E}-5");
   });
 });
+
+describe("finance arguments", () => {
+  it("fills left-out optional arguments", () => {
+    expect(toGiac("amortTbl(12,60,10,5000,,,12,12)")).toBe("amortTbl(12,60,10,5000,undef,undef,12,12)");
+    expect(toGiac("tvmFV(10,5,0,-100,)")).toBe("tvmFV(10,5,0,-100)");
+    expect(toGiac("ΣInt(1,12,60,10,5000)")).toBe("sumInt(1,12,60,10,5000)");
+  });
+});

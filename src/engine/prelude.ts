@@ -1,5 +1,7 @@
 // Giac definitions that give the handheld's function names (nSolve, normCdf…)
 // their usual meaning. Run once when the engine starts.
+import { FINANCE_PRELUDE } from "./finance";
+
 export const PRELUDE: string[] = [
   "angle_radian:=1",
   "complex_mode:=0",
@@ -31,6 +33,7 @@ export const PRELUDE: string[] = [
   "varSamp(l):=stddevp(l)^2",
   "varPop(l):=stddev(l)^2",
   "qans:=0",
+  ...FINANCE_PRELUDE,
 ];
 
 /** Names the app defines itself; hidden from the var list. */
