@@ -23,6 +23,11 @@ setState((s) => ({
   },
 }));
 
+// ?embed: shown inside another page (e.g. a side panel on the revision site). No side
+// margins; the two side buttons sit in a small row above the device instead.
+const EMBED = new URLSearchParams(location.search).has("embed");
+if (EMBED) document.documentElement.classList.add("embed");
+
 installKeyboard();
 void migrateOldDocs();
 bootCalc().catch((e) => console.error("Engine failed to start", e));
@@ -38,7 +43,8 @@ function Device() {
       // offsetWidth/Height are the unscaled size, so this fits any layout
       const w = el.offsetWidth + 24;
       const h = el.offsetHeight + 24;
-      setScale(Math.min((window.innerWidth - 112) / w, window.innerHeight / h, 2.2));
+      const [padW, padH] = EMBED ? [8, 34] : [112, 0];
+      setScale(Math.min((window.innerWidth - padW) / w, (window.innerHeight - padH) / h, 2.2));
     };
     fit();
     window.addEventListener("resize", fit);
